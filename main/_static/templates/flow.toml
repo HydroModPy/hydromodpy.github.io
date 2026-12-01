@@ -44,8 +44,8 @@ param_list = []
 #
 # - ``[flow.bc.<id>]``, one block per boundary, keyed by what it is.
 # Canonical ids: ``drainage``, ``ocean``, ``stream``, ``north_side``, ``south_side``, ``east_side``, ``west_side``.
-# - declaring a block is what activates the boundary, and ``enabled = false`` switches it off.
-# An empty block is enough for a boundary the registry describes entirely, such as a drainage.
+# - each block writes ``enabled = true`` to build the boundary, or ``enabled = false`` to keep it and build nothing.
+# A boundary the registry describes entirely, such as a drainage, needs no other key.
 #
 # **Common keys**.
 #
@@ -75,17 +75,16 @@ param_list = []
 # Example entry, one [flow.bc.<id>] table per entry.
 # Shown with kind = "dirichlet". Other variants: kind = "drain".
 # [flow.bc.<id>]
-# Whether the run builds this boundary.
-# Declaring it is what activates it.
-# false keeps the table and builds nothing from it.
-# Type: bool | Default: true
-# enabled = true
+# Whether the run builds this boundary: true builds it, false keeps the table and builds nothing from it.
+# Required, so a table never switches itself on.
+# Type: bool | REQUIRED
+# enabled = false
 # Canonical name of the boundary, the key of its [flow.bc.<id>] table: 'drainage', 'ocean', 'stream', 'north_side', 'south_side', 'east_side' or 'west_side'.
 # It fixes where the boundary applies.
 # Type: string | REQUIRED | Examples: "drainage"
 # id = ""
 # Boundary-condition value, scalar or one value per stress period.
-# On a head boundary it is the head in metres; left out with no forcing, the table only activates the boundary and no constant head is built.
+# On a head boundary it is the head in metres; left out with no forcing, the boundary is kept and no constant head is built.
 # On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches.
 # A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
 # Type: UnionType[float, list, NoneType] | Optional
@@ -149,16 +148,16 @@ kind = "top"
 
 [flow.sinks_sources]
 # Mapping of well ids to typed well payloads.
-# A well declared here is active, unless it says enabled = false.
+# Each well says enabled = true to pump or inject, or false to stay in the file and do nothing.
 # Type: dict[str, FlowWellConfig] | Default: {}
 
 # Mapping of lake ids to typed lake / reservoir payloads.
-# A lake declared here is active, unless it says enabled = false.
+# Each lake says enabled = true to be built, or false to stay in the file and build nothing.
 # It needs MODFLOW 6.
 # Type: dict[str, FlowLakeConfig] | Default: {}
 
 # Mapping of stream-network ids to typed SFR payloads.
-# A network declared here is active, unless it says enabled = false.
+# Each network says enabled = true to be built, or false to stay in the file and build nothing.
 # It needs MODFLOW 6.
 # Type: dict[str, FlowReachNetworkConfig] | Default: {}
 
@@ -169,11 +168,10 @@ kind = "top"
 
 # Example entry, one [flow.sinks_sources.wells.<id>] table per entry.
 # [flow.sinks_sources.wells.<id>]
-# Whether this well pumps or injects.
-# Declaring it is what activates it.
-# false keeps the table and builds nothing from it.
-# Type: bool | Default: true
-# enabled = true
+# Whether this well pumps or injects: true builds it, false keeps the table and builds nothing from it.
+# Required, so a table never switches itself on.
+# Type: bool | REQUIRED
+# enabled = false
 # Well location payload.
 # Discriminated by 'kind': 'cell', 'absolute_xy', or 'relative_xy'.
 # Type: UnionType[FlowWellLocationCell, FlowWellLocationAbsoluteXY, FlowWellLocationRelativeXY] | REQUIRED
@@ -199,11 +197,10 @@ kind = "top"
 
 # Example entry, one [flow.sinks_sources.lakes.<id>] table per entry.
 # [flow.sinks_sources.lakes.<id>]
-# Whether this lake is built.
-# Declaring it is what activates it.
-# false keeps the table and builds nothing from it.
-# Type: bool | Default: true
-# enabled = true
+# Whether this lake is built: true builds it, false keeps the table and builds nothing from it.
+# Required, so a table never switches itself on.
+# Type: bool | REQUIRED
+# enabled = false
 # Lake-bed leakance [1/T] = K_bed / thickness_bed.
 # Resistance of the lake-aquifer interface over the whole lake bed, the handle of the lake-aquifer exchange.
 # The flow through or under the dam is set by the cutoff_wall and the aquifer, not by this value.
@@ -234,7 +231,7 @@ kind = "top"
 # Type: bool | Default: false
 # fill_enclosed_cells = false
 # Optional bathymetry-driven bed carving.
-# When set, the real lake bed is reconstructed from the lake_bathymetry raster (reconciled to the abacus) and carved into the grid instead of a flat reservoir.
+# With enabled = true, the real lake bed is reconstructed from the lake_bathymetry raster (reconciled to the abacus) and carved into the grid instead of a flat reservoir.
 # Type: BathymetryReconstructionConfig (optional) | Optional
 # bed_reconstruction = ""
 # Surverse / spillway / controlled-release outlets for this lake.
@@ -268,11 +265,10 @@ kind = "top"
 
 # Example entry, one [flow.sinks_sources.sfr.<id>] table per entry.
 # [flow.sinks_sources.sfr.<id>]
-# Whether this stream network is built.
-# Declaring it is what activates it.
-# false keeps the table and builds nothing from it.
-# Type: bool | Default: true
-# enabled = true
+# Whether this stream network is built: true builds it, false keeps the table and builds nothing from it.
+# Required, so a table never switches itself on.
+# Type: bool | REQUIRED
+# enabled = false
 # Prune reaches shorter than this [L] (0 keeps all reaches).
 # Type: Any | Default: "0 m"
 # min_reach_length = "0 m"
@@ -350,11 +346,10 @@ kind = "top"
 
 # Example entry, one [flow.sinks_sources.flow_barriers.<id>] table per entry.
 # [flow.sinks_sources.flow_barriers.<id>]
-# Whether this barrier is built.
-# Declaring it is what activates it.
-# false keeps the table and builds nothing from it.
-# Type: bool | Default: true
-# enabled = true
+# Whether this barrier is built: true builds it, false keeps the table and builds nothing from it.
+# Required, so a table never switches itself on.
+# Type: bool | REQUIRED
+# enabled = false
 # Auto-place the dam cutoff wall (lakes only): the trace is derived at bind time as the chord across the reservoir at its downstream neck (the footprint point nearest the catchment outlet), perpendicular to the outlet-flow direction.
 # Mutually exclusive with line / line_path; the mesh dam refinement then follows this auto axis too.
 # Type: bool | Default: false
@@ -419,16 +414,15 @@ kind = "top"
 # thickness_unit = "m"
 
 
-# Diffuse recharge.
-# The table is what activates it, so an empty table takes its rate from [data.recharge] or the soil section.
-# Absent, the recharge is zero in every period.
+# Diffuse recharge, built when its table says enabled = true.
+# With no values, it takes its rate from [data.recharge] or the soil section.
+# Absent or enabled = false, the recharge is zero in every period.
 
 # [flow.sinks_sources.recharge]
-# Whether the model receives this recharge.
-# Declaring it is what activates it.
-# false keeps the table and builds nothing from it.
-# Type: bool | Default: true
-# enabled = true
+# Whether the model receives this recharge: true builds it, false keeps the table and builds nothing from it.
+# Required, so a table never switches itself on.
+# Type: bool | REQUIRED
+# enabled = false
 
 # Recharge rate: one number, one number per stress period, or a table {period: value} that states every period, in the unit that 'units' names (mm/day by default).
 # It is positive when water enters the aquifer; a negative rate leaves it, through the EVT package when negative_to_evt holds.
@@ -455,6 +449,16 @@ kind = "top"
 # Check it alone with `hmp run <file> --until load_data`, which prints its water budget in mm/year and writes no run.
 
 # [flow.sinks_sources.recharge.soil]
+# Storage law of the soil, the one thing that differs between methods.
+# "fao56" lowers ETR linearly below alpha x ru (Allen et al.
+# 1998).
+# "thornthwaite" meets the full demand while water is left (Thornthwaite 1948).
+# "dingman" empties the soil as an exponential of the deficit on dry days (Dingman 2008).
+# "edijatno_michel" is the production store of GR4J without its percolation (Edijatno and Michel 1989).
+# The sealed share, the curve number, the bypass, the transit and the snow work the same around every law.
+# Type: string | Default: "fao56" | Examples: "fao56", "thornthwaite"
+# method = "fao56"
+
 # Available water capacity of the soil, in mm of water: what the roots can draw between field capacity and wilting point.
 # A bare number is in mm; "120 mm" and "12 cm" also read.
 # Between 0 and 1000 mm.
@@ -474,18 +478,12 @@ kind = "top"
 # Type: float | > 0.0 | <= 1.0 | Default: 0.45
 # alpha = 0.45
 
-# Crop coefficient applied to the loaded ETP: the soil evaporates at most kc x ETP a day.
-# 1.0 takes the ETP as loaded, which assumes the surface of that ETP looks like the site: check what the product refers to.
-# Between 0 and 2.
-# Kept fixed by default: kc and ru move the same annual volume.
-# Type: float | >= 0.0 | <= 2.0 | Default: 1.0
-# kc = 1.0
-
 # Share of the area that is sealed (roofs, roads).
 # The rain that falls on it runs off at once, with no infiltration and no evaporation, and reaches the streams, the lakes and the gauged discharge.
 # The soil reservoir covers the rest of the area.
 # From 0 up to, not including, 1.
 # Calibrate it with [calibration.parameters.impervious_fraction]; the range belongs to the site, so a file has to state it.
+# [data.impervious] gives it cell by cell instead, and then it is not written here.
 # Type: float | >= 0.0 | < 1.0 | Default: 0.0
 # impervious_fraction = 0.0
 
@@ -508,18 +506,27 @@ kind = "top"
 # Between 30 and 98.
 # It reads the soil and never the water table, so it renders saturation runoff badly: leave it off where the drains already give that runoff.
 # To calibrate it, state a range under [calibration.parameters.curve_number]: it belongs to the soil group and the land use of the site.
+# [data.curve_number] gives it cell by cell instead, and then it is not written here.
 # Type: float (optional) | >= 30.0 | <= 98.0 | Optional
 # curve_number = 30.0
 
+# Share of the water leaving the soil that goes on to the aquifer, the RIPE of ESPERE (BRGM): the rest runs off on the same day, beside the sealed share and the curve number, and reaches the streams through the runoff of the run.
+# 1, the default, sends it all to the aquifer, bit for bit as before, and the drains give back what saturates.
+# Between 0 and 1.
+# ESPERE proposes the lowest yearly baseflow index of the gauge, which the soil budget of `hmp run --until load_data` prints when a gauge is loaded: copy it here, the gauge never sets it on its own.
+# [data.infiltration_ratio] gives it cell by cell instead, and then it is not written here.
+# Type: float | >= 0.0 | <= 1.0 | Default: 1.0
+# infiltration_ratio = 1.0
+
 # Time constant of the linear reservoir that routes the curve-number runoff to the outlet, in days.
-# No effect while curve_number is None.
+# No effect without a curve number, here or in [data.curve_number].
 # 0 sends it the same day; "2 days" also reads.
 # Between 0 and 10 days: a longer delay would smooth away the fast surface peak the term exists for.
 # Type: float | >= 0.0 | <= 10.0 | Default: 1.0
 # runoff_time = 1.0
 
 # Pure delay applied to the routed curve-number runoff, after runoff_time, before it reaches the gauged discharge: the travel time to the outlet plus any lag between the forcing's daily step and the gauge's.
-# No effect while curve_number is None.
+# No effect without a curve number, here or in [data.curve_number].
 # 0 adds no delay, bit for bit as before; "0.75 days" also reads, interpolated linearly between the neighbouring whole-day shifts.
 # Between 0 and 5 days: a longer shift belongs to runoff_time's reservoir, not to a fixed travel time.
 # Calibrate it with [calibration.parameters.runoff_lag].
@@ -535,16 +542,73 @@ kind = "top"
 # spinup = "first_year"
 
 
-# Diffuse evapotranspiration.
-# The table is what activates it, so an empty table takes its rate from [data.etp].
-# Absent, no EVT package draws it.
+# Crop coefficient applied to the loaded ETP: the soil evaporates at most kc x ETP a day.
+# 1.0 takes the ETP as loaded, which assumes the surface of that ETP looks like the site: check what the product refers to.
+# Between 0 and 2.
+# A table {low, high, months} makes it follow the growing season.
+# Kept fixed by default: kc and ru move the same annual volume, and only a number can be calibrated.
+
+# [flow.sinks_sources.recharge.soil.kc]
+# Crop coefficient outside the growing season, between 0 and 2.
+# Type: float | >= 0.0 | <= 2.0 | REQUIRED | Examples: 0.6
+# low = 0.0
+
+# Crop coefficient at full cover, between 0 and 2.
+# Type: float | >= 0.0 | <= 2.0 | REQUIRED | Examples: 1.15
+# high = 0.0
+
+# Four months, 1 to 12, in the order of the season: planting, full cover, start of senescence, harvest.
+# A winter crop wraps over the new year, for instance [10, 3, 6, 7].
+# Type: tuple[int, int, int, int] | REQUIRED | Examples: [4, 6, 8, 10]
+# months = ""
+
+
+# Snow pack melted with the daily temperature of [data.temperature].
+# Absent or enabled = false, all precipitation reaches the ground as rain the same day.
+
+# [flow.sinks_sources.recharge.soil.snow]
+# Whether the snow pack melts the precipitation over the days.
+# false keeps the table in the file and reads it as absent: all precipitation reaches the ground as rain the same day.
+# Required, so the table never switches itself on.
+# Type: bool | REQUIRED
+# enabled = false
+
+# Temperature at or below which nothing melts and all precipitation is snow, in degC.
+# Type: float | >= -10.0 | <= 10.0 | Default: 0.0
+# melt_start = 0.0
+
+# Temperature at or above which the whole pack melts and no snow falls, in degC.
+# Type: float | >= -5.0 | <= 15.0 | Default: 6.0
+# melt_full = 6.0
+
+
+# Replace the recharge [data.recharge] loads by its mean year, month by month, with dry years put in a row (Abherve 2022, section 5.3.5).
+# Absent, the loaded recharge is read as it is.
+
+# [flow.sinks_sources.recharge.scenario]
+# Historical years whose mean, month by month, makes the dry year, such as [1975, 1976].
+# Empty, the scenario is the mean year alone, repeated.
+# Type: list[int] | Default: [] | Examples: [1975, 1976]
+# dry_years = []
+
+# Number of dry years put in a row, 2 or 5 in the thesis; 0 with no dry_years.
+# Type: int | >= 0 | <= 50 | Default: 0
+# repeat = 0
+
+# Calendar year of the first dry year of the scenario.
+# Type: int (optional) | Optional | Examples: 1990
+# start = 0
+
+
+# Diffuse evapotranspiration, built when its table says enabled = true.
+# With no values, it takes its rate from [data.etp].
+# Absent or enabled = false, no EVT package draws it.
 
 # [flow.sinks_sources.etp]
-# Whether the model takes this evapotranspiration.
-# Declaring it is what activates it.
-# false keeps the table and builds nothing from it.
-# Type: bool | Default: true
-# enabled = true
+# Whether the model takes this evapotranspiration: true builds it, false keeps the table and builds nothing from it.
+# Required, so a table never switches itself on.
+# Type: bool | REQUIRED
+# enabled = false
 
 # Evapotranspiration rate, in the unit that units names (mm/day by default): one number, one number per stress period, a table {period: value}, or the series loaded from [data.etp].
 # Values must not be negative: the EVT package takes them as outflow rates.
@@ -637,10 +701,10 @@ unit = "1/m"
 # Flow boundary conditions. A boundary is keyed by WHAT IT IS,
 # [flow.bc.<id>], with the canonical ids and their kind, domain
 # and units held by the flow boundary-condition registry.
-# Declaring a block is what activates the boundary. A boundary the
-# registry describes entirely takes an empty block. Write keys
-# only to depart from that default, for instance to impose a
-# conductance. enabled = false keeps the block and switches it off.
+# Each block says enabled = true to build the boundary, or false to
+# keep it and build nothing. A boundary the registry describes
+# entirely needs no other key. Write keys only to depart from that
+# default, for instance to impose a conductance.
 # ----------------------------------------------------------------------
 
 # ----------------------------------------------------------------------
@@ -648,10 +712,9 @@ unit = "1/m"
 # ----------------------------------------------------------------------
 
 [flow.bc.drainage]
-# Whether the run builds this boundary.
-# Declaring it is what activates it.
-# false keeps the table and builds nothing from it.
-# Type: bool | Default: true
+# Whether the run builds this boundary: true builds it, false keeps the table and builds nothing from it.
+# Required, so a table never switches itself on.
+# Type: bool | REQUIRED
 enabled = true
 
 # Canonical name of the boundary, the key of its [flow.bc.<id>] table: 'drainage', 'ocean', 'stream', 'north_side', 'south_side', 'east_side' or 'west_side'.
@@ -660,7 +723,7 @@ enabled = true
 id = ""
 
 # Boundary-condition value, scalar or one value per stress period.
-# On a head boundary it is the head in metres; left out with no forcing, the table only activates the boundary and no constant head is built.
+# On a head boundary it is the head in metres; left out with no forcing, the boundary is kept and no constant head is built.
 # On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches.
 # A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
 # Type: UnionType[float, list, NoneType] | Optional
@@ -689,7 +752,7 @@ kind = "dirichlet"
 
 
 # ----------------------------------------------------------------------
-# Flow diffuse recharge - declaring the table activates it. A series
+# Flow diffuse recharge - enabled = true builds it. A series
 # loaded from [data.recharge]
 # or computed by the soil section replaces values.
 # ----------------------------------------------------------------------
@@ -699,10 +762,9 @@ kind = "dirichlet"
 # ----------------------------------------------------------------------
 
 [flow.sinks_sources.recharge]
-# Whether the model receives this recharge.
-# Declaring it is what activates it.
-# false keeps the table and builds nothing from it.
-# Type: bool | Default: true
+# Whether the model receives this recharge: true builds it, false keeps the table and builds nothing from it.
+# Required, so a table never switches itself on.
+# Type: bool | REQUIRED
 enabled = true
 
 # Recharge rate: one number, one number per stress period, or a table {period: value} that states every period, in the unit that 'units' names (mm/day by default).
@@ -730,6 +792,16 @@ units = "mm/day"
 # Check it alone with `hmp run <file> --until load_data`, which prints its water budget in mm/year and writes no run.
 
 # [flow.sinks_sources.recharge.soil]
+# Storage law of the soil, the one thing that differs between methods.
+# "fao56" lowers ETR linearly below alpha x ru (Allen et al.
+# 1998).
+# "thornthwaite" meets the full demand while water is left (Thornthwaite 1948).
+# "dingman" empties the soil as an exponential of the deficit on dry days (Dingman 2008).
+# "edijatno_michel" is the production store of GR4J without its percolation (Edijatno and Michel 1989).
+# The sealed share, the curve number, the bypass, the transit and the snow work the same around every law.
+# Type: string | Default: "fao56" | Examples: "fao56", "thornthwaite"
+# method = "fao56"
+
 # Available water capacity of the soil, in mm of water: what the roots can draw between field capacity and wilting point.
 # A bare number is in mm; "120 mm" and "12 cm" also read.
 # Between 0 and 1000 mm.
@@ -749,18 +821,12 @@ units = "mm/day"
 # Type: float | > 0.0 | <= 1.0 | Default: 0.45
 # alpha = 0.45
 
-# Crop coefficient applied to the loaded ETP: the soil evaporates at most kc x ETP a day.
-# 1.0 takes the ETP as loaded, which assumes the surface of that ETP looks like the site: check what the product refers to.
-# Between 0 and 2.
-# Kept fixed by default: kc and ru move the same annual volume.
-# Type: float | >= 0.0 | <= 2.0 | Default: 1.0
-# kc = 1.0
-
 # Share of the area that is sealed (roofs, roads).
 # The rain that falls on it runs off at once, with no infiltration and no evaporation, and reaches the streams, the lakes and the gauged discharge.
 # The soil reservoir covers the rest of the area.
 # From 0 up to, not including, 1.
 # Calibrate it with [calibration.parameters.impervious_fraction]; the range belongs to the site, so a file has to state it.
+# [data.impervious] gives it cell by cell instead, and then it is not written here.
 # Type: float | >= 0.0 | < 1.0 | Default: 0.0
 # impervious_fraction = 0.0
 
@@ -783,18 +849,27 @@ units = "mm/day"
 # Between 30 and 98.
 # It reads the soil and never the water table, so it renders saturation runoff badly: leave it off where the drains already give that runoff.
 # To calibrate it, state a range under [calibration.parameters.curve_number]: it belongs to the soil group and the land use of the site.
+# [data.curve_number] gives it cell by cell instead, and then it is not written here.
 # Type: float (optional) | >= 30.0 | <= 98.0 | Optional
 # curve_number = 30.0
 
+# Share of the water leaving the soil that goes on to the aquifer, the RIPE of ESPERE (BRGM): the rest runs off on the same day, beside the sealed share and the curve number, and reaches the streams through the runoff of the run.
+# 1, the default, sends it all to the aquifer, bit for bit as before, and the drains give back what saturates.
+# Between 0 and 1.
+# ESPERE proposes the lowest yearly baseflow index of the gauge, which the soil budget of `hmp run --until load_data` prints when a gauge is loaded: copy it here, the gauge never sets it on its own.
+# [data.infiltration_ratio] gives it cell by cell instead, and then it is not written here.
+# Type: float | >= 0.0 | <= 1.0 | Default: 1.0
+# infiltration_ratio = 1.0
+
 # Time constant of the linear reservoir that routes the curve-number runoff to the outlet, in days.
-# No effect while curve_number is None.
+# No effect without a curve number, here or in [data.curve_number].
 # 0 sends it the same day; "2 days" also reads.
 # Between 0 and 10 days: a longer delay would smooth away the fast surface peak the term exists for.
 # Type: float | >= 0.0 | <= 10.0 | Default: 1.0
 # runoff_time = 1.0
 
 # Pure delay applied to the routed curve-number runoff, after runoff_time, before it reaches the gauged discharge: the travel time to the outlet plus any lag between the forcing's daily step and the gauge's.
-# No effect while curve_number is None.
+# No effect without a curve number, here or in [data.curve_number].
 # 0 adds no delay, bit for bit as before; "0.75 days" also reads, interpolated linearly between the neighbouring whole-day shifts.
 # Between 0 and 5 days: a longer shift belongs to runoff_time's reservoir, not to a fixed travel time.
 # Calibrate it with [calibration.parameters.runoff_lag].
@@ -808,4 +883,62 @@ units = "mm/day"
 # That pair is allowed without a warning, because it is sometimes what the study wants.
 # Type: Literal['first_year', 'none'] | one of: "first_year", "none" | Default: "first_year"
 # spinup = "first_year"
+
+
+# Crop coefficient applied to the loaded ETP: the soil evaporates at most kc x ETP a day.
+# 1.0 takes the ETP as loaded, which assumes the surface of that ETP looks like the site: check what the product refers to.
+# Between 0 and 2.
+# A table {low, high, months} makes it follow the growing season.
+# Kept fixed by default: kc and ru move the same annual volume, and only a number can be calibrated.
+
+# [flow.sinks_sources.recharge.soil.kc]
+# Crop coefficient outside the growing season, between 0 and 2.
+# Type: float | >= 0.0 | <= 2.0 | REQUIRED | Examples: 0.6
+# low = 0.0
+
+# Crop coefficient at full cover, between 0 and 2.
+# Type: float | >= 0.0 | <= 2.0 | REQUIRED | Examples: 1.15
+# high = 0.0
+
+# Four months, 1 to 12, in the order of the season: planting, full cover, start of senescence, harvest.
+# A winter crop wraps over the new year, for instance [10, 3, 6, 7].
+# Type: tuple[int, int, int, int] | REQUIRED | Examples: [4, 6, 8, 10]
+# months = ""
+
+
+# Snow pack melted with the daily temperature of [data.temperature].
+# Absent or enabled = false, all precipitation reaches the ground as rain the same day.
+
+# [flow.sinks_sources.recharge.soil.snow]
+# Whether the snow pack melts the precipitation over the days.
+# false keeps the table in the file and reads it as absent: all precipitation reaches the ground as rain the same day.
+# Required, so the table never switches itself on.
+# Type: bool | REQUIRED
+# enabled = false
+
+# Temperature at or below which nothing melts and all precipitation is snow, in degC.
+# Type: float | >= -10.0 | <= 10.0 | Default: 0.0
+# melt_start = 0.0
+
+# Temperature at or above which the whole pack melts and no snow falls, in degC.
+# Type: float | >= -5.0 | <= 15.0 | Default: 6.0
+# melt_full = 6.0
+
+
+# Replace the recharge [data.recharge] loads by its mean year, month by month, with dry years put in a row (Abherve 2022, section 5.3.5).
+# Absent, the loaded recharge is read as it is.
+
+# [flow.sinks_sources.recharge.scenario]
+# Historical years whose mean, month by month, makes the dry year, such as [1975, 1976].
+# Empty, the scenario is the mean year alone, repeated.
+# Type: list[int] | Default: [] | Examples: [1975, 1976]
+# dry_years = []
+
+# Number of dry years put in a row, 2 or 5 in the thesis; 0 with no dry_years.
+# Type: int | >= 0 | <= 50 | Default: 0
+# repeat = 0
+
+# Calendar year of the first dry year of the scenario.
+# Type: int (optional) | Optional | Examples: 1990
+# start = 0
 
