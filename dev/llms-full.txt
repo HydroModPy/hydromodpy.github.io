@@ -24647,7 +24647,7 @@ metric='nse',
 by='site',
 label=('calibrated', 'evaluated'),
 mixed_windows=False, )[source]**: Return the best completed run of each site, one row each, as a table. `best` names one `Run` everywhere else: `proj.runs().best(metric)` is the run itself. The metric is read at the gauge of each run, in the window of its rule; best follows its direction. The calibrated runs are ranked by default, the `evaluated` ones included (scored out of their calibration window); `label="calibrated"` keeps the runs scored in it, `label=None` ranks every completed run. `by=None` gives the single best run of the project. A site of completed runs left out is named once in a warning, with why: no run scored (declare `[metrics] window`), or none of `label`.
-**Returns:**: pandas.DataFrame – `site` (or `recipe`), `case_id`, `rel_dir`, `sim_id`, `label`, the global parameters (`K` …), the metric under its own name, `station`, `window_start`, `window_end`.
+**Returns:**: pandas.DataFrame – `site` and `recipe`, the group first, then `case_id`, `rel_dir`, `sim_id`, `label`, the global parameters (`K` …), the metric under its own name, `station`, `window_start`, `window_end`.
 **Return type:**: pd.DataFrame
 Examples
 
@@ -24681,7 +24681,7 @@ fresh=False,
 force=False,
 resume=False,
 prepare_parallel=None,
-environment=None, )[source]**: Launch the cases of the plan, one process per case. The words of `hmp run project.toml`: `only` keeps the cases in those states (`"failed"`, `("failed", "stale")`), `site` the cases of one site, `until="data"` stops after the data phase. `parallel` is the budget of solves side by side; a calibration case counts its own `[calibration] parallel`. `simulate()` runs one simulation. `environment` rides on every launched case: it reaches the children of `run_plan` as options of their own command line, typed with the words of `environment_from_args()`. `None` reuses the environment the project was opened with.
+environment=None, )[source]**: Launch the cases of the plan, one process per case. The words of `hmp run project.toml`: `only` keeps the cases in those states (`"failed"`, `("failed", "stale")`), `site` the cases of one site, `until="data"` stops after the data phase. `parallel` is the budget of solves side by side; a calibration case counts its own `[calibration] parallel`. `simulate()` runs one simulation. `environment` rides on every launched case: it reaches the children of `run_plan` as options of their own command line, typed with the words of `environment_from_args()`. `None` reuses the environment the project was opened with. A launch that runs to the end and completes a case writes `summary/`, whose folder the report gives as `summary`.
 ** Project.load_data(*, types=None)[source]**: Load the external forcings declared in [data].
 ** property Project.loaded_data: LoadedDataContext[source]**: Loaded data context (recharge, geology, hydrometry, etc.). Triggers build.
 ** Project.prepare()[source]**: Eagerly build the model phase (geographic, data, mesh). Returns self.
@@ -25300,7 +25300,7 @@ See also
 ** table(name)[source]**: Return the table name of the set: `parameters`, `metrics` or `runs`. `parameters` is `parameters`, `metrics` is `metrics` and `runs` is `to_dataframe()` with every column. Any other name is refused with these three.
 ** timeseries(station=None, variable=None, source=None)[source]**: Return the stored series of every run, stacked, with `sim_id` and `run`. The columns are `sim_id`, `run` (the directory name), `station_id`, `variable`, `source` (simulated or observed), `time` and `value`. Only `timeseries.parquet` of each run is read, never a field. `station`, `variable` and `source` keep only the matching rows.
 ** to_csv(path)[source]**: Write `to_dataframe()` to a CSV file.
-** to_dataframe(*, params=None, metrics=None)[source]**: Return a wide table joining metadata, parameters, and metrics.
+** to_dataframe(*, params=None, metrics=None)[source]**: Return a wide table joining metadata, parameters, and metrics. One row per run, keyed by `sim_id` and named by `name`, the case of a `[sites]` project.
 **Parameters:**:
 - params (list[str] | None) – Optional whitelist of parameter column names to keep after the pivot.
 - metrics (list[str] | None) – Optional whitelist of metric column names to keep.
@@ -25375,7 +25375,7 @@ Examples
 ** property name: str[source]**: Name of the session directory, `<case>[_vN]`.
 ** property phases: list[PhaseDescriptor][source]**: The phases of a staged search, by rank; empty for a single search.
 ** property sites: tuple[str, ...][source]**: The sites of the calibrated cases.
-** property status: Vocabulary object at 0x752be93e0c70>][source]**: running, completed, partial, aborted or failed.
+** property status: Vocabulary object at 0x76f49f8e48b0>][source]**: running, completed, partial, aborted or failed.
 **Type:**: Where the search stands
 ** property trials: DataFrame[source]**: Every trial of the session, one row per trial and case. The columns are `TRIAL_COLUMNS`, then one column per searched parameter, named as in `[calibration.parameters]`, with the value the trial tried, empty in a phase that did not search it. A parameter named like a column of `TRIAL_COLUMNS` stays in `parameters` alone.
 ** property windows: dict[str, PeriodWindow][source]**: The periods of the search whose best the session holds, by name.
@@ -39055,7 +39055,7 @@ The keys added, removed or changed in the TOML file between two versions are lis
 
 ### Added
 
-- Example 12, `12_four_catchments_in_one_project`: four catchments of Ille-et-Vilaine in one `[sites]` project, from a table of their outlets, with three recipes and every input from a public API (BD ALTI, BD Topage, Hub’Eau, SIM2 rain and ETP through a soil reservoir). `model.toml`, `project.toml` and a recipe file stack with `__append`, and two scripts plan, launch and read the twelve cases through `Project`, `Lab`, `RunSet` and `Run`.
+- Example 12, `12_four_catchments_in_one_project`: four catchments of Brittany in one `[sites]` project, from a table of their outlets, every input from a public API (BD ALTI, BD Topage, Hub’Eau, SIM2 recharge and runoff closed on the gauge by `[data.volume_closure]`). Two recipe files run on each catchment, a simulation that reads K and Sy from columns of the table and a calibration of K then Sy in `lhs_zoom`. `model.toml`, `project.toml` and the recipe file stack with `__append`, and two scripts plan, launch and read the eight cases through `Project`, `Lab`, `RunSet`, `Session` and `Run`.
 - The `catchment-delineate@1` process cuts a catchment out of a DEM for an outside tool, with no project and no groundwater model. A job directory gives `dem`, `x_outlet`, `y_outlet` (in the CRS of the DEM) and `snap_dist` in whole metres, and the job seals `watershed.gpkg` (one polygon in one layer), `watershed.tif` (the mask on the grid of the DEM), `outlet.gpkg` (the outlet after the snap) and `catchment.json` (area, outlet, DEM digest, conditioning and engine). It conditions by `fill` and snaps by `window`, the defaults of `[geographic]`, so it cuts the catchment a run with those defaults cuts on the same DEM, and `domain-build` takes its polygon as a mask with no `mask_layer`. Its description is `hydromodpy/schema/processes/catchment-delineate@1.json`, and `hmp process run catchment-delineate <job>` runs it.
 - `hmp process` runs the processes of `hydromodpy/schema/processes/` for an outside tool, such as a Galaxy wrapper or a server. `hmp process ls` lists them, `hmp process describe <id>` prints the description that ships in the wheel, and `hmp process run <id> <job>` runs one in a folder that holds `request.json`, seals it and ends with the exit code of its outcome. `--format json` prints `outcome.json`. It serves `catchment-delineate`, `data-request` and `domain-build`, and reads no workspace.
 - `hmp run` on a `[sites]` project shows the launch while it runs. On a terminal it draws a bar over the cases with the time left, and one line per running case with the step it is on and, while MODFLOW solves, its stress periods. Without a terminal it prints one line per finished case with the counts and the time left. Each case writes its progress events to `jobs/<stamp>-local/progress/` while it runs.
@@ -39066,6 +39066,9 @@ The keys added, removed or changed in the TOML file between two versions are lis
 
 ### Changed
 
+- `hmp run project.toml` and `Project.launch` write `summary/` once a launch that runs to the end has completed a case, as `hmp campaign collect` does, and say where. A summary that cannot be written is logged with the reason, and the launch keeps its outcome.
+- The map of `summary/` fills the catchment of the best case of each site with the colour of its score, under its outlet.
+- `LaunchReport` and `StatusReport` print as a title and one line per case at the Python prompt.
 - Among the chronicles of one station with the same dates in a folder, the one with the finest step is read, its step read in its first dates. A daily and a monthly chronicle of the same dates were refused.
 - A folder that holds several chronicles of one station reads the one whose dates, in its name, cover the run, and among several that cover it the one whose dates are exactly those of the run. It refused every folder with two chronicles of a station. A tie, or no chronicle that covers the run, is still refused with the names of the files.
 - A table that switches a process says so with `enabled = true` or `enabled = false`, and writing the table no longer switches it on. The key is required in `[flow.bc.<id>]`, `[flow.sinks_sources.recharge]`, `[flow.sinks_sources.etp]`, each well, lake, stream network and flow barrier, and the `cutoff_wall` of a lake. The steps of `[geographic]` that are off by default, `river_network`, `enforce_lakes`, `crossings` and `bed_regularization`, write it as soon as their table writes another key. A file written before reads with the meaning it had, on for a boundary and off for a geographic step, with one warning per table that names the line to write. `hmp doctor --fix-config` writes it in the first file of the `base_config` chain that holds the table, and a sealed run replays without a warning. The register of changes gains a fourth shape of row, `key` with `old_value`, for a key that became required.
@@ -39079,6 +39082,9 @@ The keys added, removed or changed in the TOML file between two versions are lis
 
 ### Fixed
 
+- `RunSet.to_dataframe` gives the metrics of its runs, where every metric column was empty: the parameters carried their run id as a UUID and the metrics as text, so the join found nothing. It also names each run in a `name` column, the case of a `[sites]` project.
+- `Project.best_runs` names the recipe of the best case of each site, and the site of the best case of each recipe.
+- A steady calibration phase runs on a model that starts its transient from a steady solve, `[flow.ic] kind = "steady_state"`, which the soil reservoir needs. The phase was refused before any solve, since that start is refused under a steady regime. The phase now drops it, as a steady solve needs no start.
 - The site table and the recipe table that `[sites]` names travel with their project: `hmp publish --package` and the example catalog now ship them beside the TOML files. A table outside the root of the project is refused, since it would not travel.
 - A forcing record of one value per calendar month or year holds each value over its own month or year, wherever it is stamped in it. Stamped on the last day of each month, each value was held over the next month under daily stress periods, and the first month was refused as not covered. The last value of a monthly record now covers its whole month, where its last day was refused.
 - The `cost_profile` interval of a calibrated value says it reaches a bound of its range when no solved trial lies beyond that end. This holds for a search drawn over the whole box (`lhs`, `lhs_zoom`, `random_search`, `scipy_de`). It said so only for a trial exactly on the bound, which such a design never has, so a band running to a bound was reported as closed. A local search keeps the old rule.
