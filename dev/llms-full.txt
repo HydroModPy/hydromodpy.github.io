@@ -374,7 +374,7 @@ Catalog. The index of the runs and sessions of one project, a DuckDB file at `.h
 
 ## Reading a TOML file
 
-- The sections say what `hmp run` does: a file with `[calibration]` calibrates, a file with `[overview]` and no `[simulation]` draws the overview, any other file simulates. `workflow.mode` names the operation when you want to write it out.
+- `workflow.mode` says what `hmp run` does: `simulation`, `calibration` or `overview`. Every file that is run writes it, and a calibration file that inherits a project file writes its own.
 - Each section is a request: what to model or produce, when, where. The parameter reference groups the sections by the question they answer, and marks each key for the user, the developer or the expert (the profiles).
 - A file names a parent with `base_config` and writes only what changes. The merge rules are in the grammar.
 
@@ -398,55 +398,65 @@ cd ~/hydromodpy/projects/04_streamflow_intermittence_in_transient
 
 ## The model file
 
-`hmp run` plays the file as one forward simulation, because it holds no `[calibration]` and no `[overview]`. The file opens with the catchment. `[site]` names it and its gauge, `NANCON`. Every series below reads that station: the discharge, and the SIM2 recharge and runoff averaged over the catchment. `[metrics]` sets the window the discharge is scored on, 2001 and 2002, so the year 2000 is spin-up.
+`hmp run` plays the file as one forward simulation, as `workflow.mode` says. The file then names the catchment. `[site]` names it and its gauge, `NANCON`. Every series below reads that station: the discharge, and the SIM2 recharge and runoff averaged over the catchment. `[metrics]` sets the window the discharge is scored on, 2001 and 2002, so the year 2000 is spin-up.
 
 examples/projects/04_streamflow_intermittence_in_transient/project.toml · keys link to their card
 
 ```
-16# The catchment. The gauge is the station of every series below: the discharge,
-17# the recharge and the runoff read station NANCON. The recharge and the runoff
-18# are the SIM2 means over the catchment. The uri is the Hub'Eau code of the
-19# site, a key that survives a move to another workspace.
-20[site]
-21name = "nancon"
-22label = "Le Nançon à Lécousse"
-23gauge = "NANCON"
-24uri = "hubeau:J0014010"
+11# hmp run plays this file as one forward simulation. A calibration file that
+12# names this one as its base_config writes mode = "calibration" in its own
+13# [workflow] table.
+14[workflow]
+15mode = "simulation"
 ```
 
 ...
 
 ```
-26# The discharge is scored on 2001 and 2002. The year 2000 is spin-up.
-27[metrics]
-28window = { start = "2001-01-01", end = "2002-12-31" }
+17# The catchment. The gauge is the station of every series below: the discharge,
+18# the recharge and the runoff read station NANCON. The recharge and the runoff
+19# are the SIM2 means over the catchment. The uri is the Hub'Eau code of the
+20# site, a key that survives a move to another workspace.
+21[site]
+22name = "nancon"
+23label = "Le Nançon à Lécousse"
+24gauge = "NANCON"
+25uri = "hubeau:J0014010"
 ```
 
 ...
 
 ```
-30[simulation]
-31name = "nancon_intermittence_mf6"
-32description = "Nancon catchment, monthly transient 2000-2002, seasonal seepage intermittence."
+27# The discharge is scored on 2001 and 2002. The year 2000 is spin-up.
+28[metrics]
+29window = { start = "2001-01-01", end = "2002-12-31" }
 ```
 
 ...
 
 ```
-34# Thirty-six monthly stress periods, one time step each.
-35[simulation.time]
-36start_datetime = "2000-01-01"
-37end_datetime = "2002-12-31"
-38step_value = "1 month"
+31[simulation]
+32name = "nancon_intermittence_mf6"
+33description = "Nancon catchment, monthly transient 2000-2002, seasonal seepage intermittence."
 ```
 
 ...
 
 ```
-40[[simulation.process]]
-41id = "flow_main"
-42kind = "flow"
-43solvers = ["modflow6"]
+35# Thirty-six monthly stress periods, one time step each.
+36[simulation.time]
+37start_datetime = "2000-01-01"
+38end_datetime = "2002-12-31"
+39step_value = "1 month"
+```
+
+...
+
+```
+41[[simulation.process]]
+42id = "flow_main"
+43kind = "flow"
+44solvers = ["modflow6"]
 ```
 
 The catchment is cut out of a regional DEM of 75 m, upstream of the outlet, after the depressions of the DEM are breached. The domain is the box around the catchment, 172 by 157 cells, and the aquifer is one layer of 30 m under the ground.
@@ -454,32 +464,32 @@ The catchment is cut out of a regional DEM of 75 m, upstream of the outlet, afte
 examples/projects/04_streamflow_intermittence_in_transient/project.toml · keys link to their card
 
 ```
-45# The catchment is cut out of a regional 75 m DEM, upstream of the outlet,
-46# after the depressions of the DEM are breached. The domain is the box around
-47# the catchment widened by 10 % of the square root of its area: 172 x 157 cells.
-48[geographic]
-49crs_project = "EPSG:2154"
-50dem_correc_type = "breach"
+46# The catchment is cut out of a regional 75 m DEM, upstream of the outlet,
+47# after the depressions of the DEM are breached. The domain is the box around
+48# the catchment widened by 10 % of the square root of its area: 172 x 157 cells.
+49[geographic]
+50crs_project = "EPSG:2154"
+51dem_correc_type = "breach"
 ```
 
 ...
 
 ```
-52[geographic.catchment]
-53kind = "from_outlet_coord"
-54x_outlet = 389285.910
-55y_outlet = 6816518.749
-56snap_dist = "150 m"
-57buff_area = "10% of sqrt(area)"
+53[geographic.catchment]
+54kind = "from_outlet_coord"
+55x_outlet = 389285.910
+56y_outlet = 6816518.749
+57snap_dist = "150 m"
+58buff_area = "10% of sqrt(area)"
 ```
 
 ...
 
 ```
-59# One layer, 30 m thick under the ground surface.
-60[domain.depth_model]
-61kind = "constant_thickness"
-62thickness = "30 m"
+60# One layer, 30 m thick under the ground surface.
+61[domain.depth_model]
+62kind = "constant_thickness"
+63thickness = "30 m"
 ```
 
 `[data]` lists what the run reads, each from a file of the shared `data/` folder of the workspace, named by `workspace:` and read in the folder of its variable. The discharge, the recharge and the runoff are chronicles of the station `site.gauge` names, each read with the location file of its folder, which gives the place and the unit of the station.
@@ -487,56 +497,56 @@ examples/projects/04_streamflow_intermittence_in_transient/project.toml · keys 
 examples/projects/04_streamflow_intermittence_in_transient/project.toml · keys link to their card
 
 ```
-64# The DEM, the mapped streams, the gauge, and the monthly recharge and runoff of
-65# station NANCON. The mapped streams are drawn and exported. The model does not
-66# read them. Each name is read in the folder of its variable, data/dem/,
-67# data/hydrometry/ and so on. A chronicle CSV is read with the location file of
-68# its folder, here hydrometry_custom_LOC.csv, recharge_custom_LOC.csv and
-69# runoff_custom_LOC.csv, which give the place and the unit of station NANCON.
-70[data]
-71types = ["dem", "hydrography", "hydrometry", "recharge", "runoff"]
+65# The DEM, the mapped streams, the gauge, and the monthly recharge and runoff of
+66# station NANCON. The mapped streams are drawn and exported. The model does not
+67# read them. Each name is read in the folder of its variable, data/dem/,
+68# data/hydrometry/ and so on. A chronicle CSV is read with the location file of
+69# its folder, here hydrometry_custom_LOC.csv, recharge_custom_LOC.csv and
+70# runoff_custom_LOC.csv, which give the place and the unit of station NANCON.
+71[data]
+72types = ["dem", "hydrography", "hydrometry", "recharge", "runoff"]
 ```
 
 ...
 
 ```
-73[[data.dem.sources]]
-74source = "file"
-75path = "workspace:DEM_armorican_massif.tif"
+74[[data.dem.sources]]
+75source = "file"
+76path = "workspace:DEM_armorican_massif.tif"
 ```
 
 ...
 
 ```
-77[[data.hydrography.sources]]
-78source = "file"
-79path = "workspace:nancon_stream_network.gpkg"
+78[[data.hydrography.sources]]
+79source = "file"
+80path = "workspace:nancon_stream_network.gpkg"
 ```
 
 ...
 
 ```
-81# Daily discharge of the gauge, 1982 to 2022.
-82[[data.hydrometry.sources]]
-83source = "file"
-84path = "workspace:hydrometry_custom_NANCON_19820201_20220125_D.csv"
+82# Daily discharge of the gauge, 1982 to 2022.
+83[[data.hydrometry.sources]]
+84source = "file"
+85path = "workspace:hydrometry_custom_NANCON_19820201_20220125_D.csv"
 ```
 
 ...
 
 ```
-86# Monthly SIM2 recharge and runoff of the catchment, 2000 to 2002, in mm/day.
-87[[data.recharge.sources]]
-88source = "file"
-89path = "workspace:recharge_custom_NANCON_20000101_20021231_M.csv"
+87# Monthly SIM2 recharge and runoff of the catchment, 2000 to 2002, in mm/day.
+88[[data.recharge.sources]]
+89source = "file"
+90path = "workspace:recharge_custom_NANCON_20000101_20021231_M.csv"
 ```
 
 ...
 
 ```
-91[[data.runoff.sources]]
-92source = "file"
-93path = "workspace:runoff_custom_NANCON_20000101_20021231_M.csv"
+92[[data.runoff.sources]]
+93source = "file"
+94path = "workspace:runoff_custom_NANCON_20000101_20021231_M.csv"
 ```
 
 The flow is transient, so the heads move from one month to the next and the aquifer stores water. The aquifer has one K, one Sy and one Ss. Every cell drains at the ground, with a conductance that follows K. The first month is solved in steady state under the recharge of January 2000, so the run starts from a wet winter water table.
@@ -544,58 +554,60 @@ The flow is transient, so the heads move from one month to the next and the aqui
 examples/projects/04_streamflow_intermittence_in_transient/project.toml · keys link to their card
 
 ```
-95# The heads are solved through the 36 months, with storage. The first month is
-96# solved in steady state, and [flow.sinks_sources.recharge] says under which
-97# recharge.
-98[flow]
-99flow_regime = "transient"
-100first_period_steady = true
-101param_list = ["K", "Sy", "Ss"]
+96# The heads are solved through the 36 months, with storage. The first month is
+97# solved in steady state, and [flow.sinks_sources.recharge] says under which
+98# recharge.
+99[flow]
+100flow_regime = "transient"
+101first_period_steady = true # No period adds to the steady state, but the first period is solved in steady state.
+102param_list = ["K", "Sy", "Ss"]
 ```
 
 ...
 
 ```
-103# py1_run_and_plot.py gives Sy three values: 0.001, 0.05 and 0.3.
-104[flow.param.K.field]
-105kind = "homogeneous"
-106unit = "m/s"
-107value = 5e-5
+104# py1_run_and_plot.py gives Sy three values: 0.001, 0.05 and 0.3.
+105[flow.param.K.field]
+106kind = "homogeneous"
+107unit = "m/s"
+108value = 5e-5
 ```
 
 ...
 
 ```
-109[flow.param.Sy.field]
-110kind = "homogeneous"
-111unit = "-"
-112value = 0.05
+110[flow.param.Sy.field]
+111kind = "homogeneous"
+112unit = "-"
+113value = 0.05
 ```
 
 ...
 
 ```
-114[flow.param.Ss.field]
-115kind = "homogeneous"
-116unit = "m-1"
-117value = 1e-5
+115[flow.param.Ss.field]
+116kind = "homogeneous"
+117unit = "m-1"
+118value = 1e-5
 ```
 
 ...
 
 ```
-119# Every cell drains at the ground surface. The conductance follows K,
-120# C = K * cell area / 1 m.
-121[flow.bc.drainage]
+120# Every cell drains at the ground surface. The conductance follows K,
+121# C = K * cell area / 1 m.
+122[flow.bc.drainage]
+123enabled = true
 ```
 
 ...
 
 ```
-123# January 2000 is solved in steady state under the recharge of January, so the
-124# run starts from a wet winter water table.
-125[flow.sinks_sources.recharge]
-126first_clim = "first"
+125# January 2000 is solved in steady state under the recharge of January, so the
+126# run starts from a wet winter water table.
+127[flow.sinks_sources.recharge]
+128enabled = true
+129first_clim = "first"
 ```
 
 The last part lists the figures and the files the run writes. A figure is a variable at a time, with the layers drawn over it, or a preset. An export block says what to write and when, and the format follows the data.
@@ -603,117 +615,117 @@ The last part lists the figures and the files the run writes. A figure is a vari
 examples/projects/04_streamflow_intermittence_in_transient/project.toml · keys link to their card
 
 ```
-128# The figures land in runs/nancon_intermittence_mf6/figures/. Each one that
-129# applies and fails stops the run, so a broken figure cannot go unseen.
-130[display]
-131on_error = "raise"
-```
-
-...
-
-```
-133[[display.figure]]
-134preset = "watershed_id_card"
+131# The figures land in runs/nancon_intermittence_mf6/figures/. Each one that
+132# applies and fails stops the run, so a broken figure cannot go unseen.
+133[display]
+134on_error = "raise"
 ```
 
 ...
 
 ```
 136[[display.figure]]
-137variable = "topography"
-138overlays = ["mesh", "outline", "network", "outlet"]
+137preset = "watershed_id_card"
 ```
 
 ...
 
 ```
-140# October 2002, the driest month of the record: the water-table depth with the
-141# seepage cells, then a section from south to north through the outlet.
-142[[display.figure]]
-143variable = "watertable_depth"
-144time = "2002-10-15"
-145overlays = ["seepage", "outline"]
-146limits = [0.0, 15.0]
-147line = [[389175.0, 6815000.0], [389175.0, 6826000.0]]
+139[[display.figure]]
+140variable = "topography"
+141overlays = ["mesh", "outline", "network", "outlet"]
 ```
 
 ...
 
 ```
-149[[display.figure]]
-150variable = "watertable_elevation"
-151type = "section"
-152name = "section_south_north"
-153time = "2002-10-15"
-154line = [[389175.0, 6815000.0], [389175.0, 6826000.0]]
+143# October 2002, the driest month of the record: the water-table depth with the
+144# seepage cells, then a section from south to north through the outlet.
+145[[display.figure]]
+146variable = "watertable_depth"
+147time = "2002-10-15"
+148overlays = ["seepage", "outline"]
+149limits = [0.0, 15.0]
+150line = [[389175.0, 6815000.0], [389175.0, 6826000.0]]
 ```
 
 ...
 
 ```
-156# The share of the 36 months each cell seeps.
-157[[display.figure]]
-158variable = "simulated_active_network"
-159reduce = "frequency"
-160overlays = ["outline", "network"]
+152[[display.figure]]
+153variable = "watertable_elevation"
+154type = "section"
+155name = "section_south_north"
+156time = "2002-10-15"
+157line = [[389175.0, 6815000.0], [389175.0, 6826000.0]]
 ```
 
 ...
 
 ```
-162# The discharge against the gauge on a log axis, the seepage share of the
-163# catchment beside the discharge, and what enters and leaves each month.
-164[[display.figure]]
-165preset = "hydrograph"
-166scale = "log"
-167name = "hydrograph_log"
+159# The share of the 36 months each cell seeps.
+160[[display.figure]]
+161variable = "simulated_active_network"
+162reduce = "frequency"
+163overlays = ["outline", "network"]
 ```
 
 ...
 
 ```
-169[[display.figure]]
-170preset = "network_expansion"
+165# The discharge against the gauge on a log axis, the seepage share of the
+166# catchment beside the discharge, and what enters and leaves each month.
+167[[display.figure]]
+168preset = "hydrograph"
+169scale = "log"
+170name = "hydrograph_log"
 ```
 
 ...
 
 ```
 172[[display.figure]]
-173preset = "water_budget"
+173preset = "network_expansion"
 ```
 
 ...
 
 ```
-178# The catchment and the mapped streams: GeoPackage.
-179[[export]]
-180variable = ["watershed", "hydrographic_network_reference"]
+175[[display.figure]]
+176preset = "water_budget"
 ```
 
 ...
 
 ```
-182# The water-table depth and the seepage cells of October 2002: one GeoTIFF each.
-183[[export]]
-184variable = ["watertable_depth", "seepage_mask"]
-185time = "2002-10-15"
+181# The catchment and the mapped streams: GeoPackage.
+182[[export]]
+183variable = ["watershed", "hydrographic_network_reference"]
 ```
 
 ...
 
 ```
-187# Simulated and gauged discharge, month by month: CSV.
-188[[export]]
-189variable = ["discharge", "discharge_obs"]
+185# The water-table depth and the seepage cells of October 2002: one GeoTIFF each.
+186[[export]]
+187variable = ["watertable_depth", "seepage_mask"]
+188time = "2002-10-15"
 ```
 
 ...
 
 ```
-191# The water budget of every month: CSV.
-192[[export]]
-193variable = "budget"
+190# Simulated and gauged discharge, month by month: CSV.
+191[[export]]
+192variable = ["discharge", "discharge_obs"]
+```
+
+...
+
+```
+194# The water budget of every month: CSV.
+195[[export]]
+196variable = "budget"
 ```
 
 ## Run the file
@@ -1404,6 +1416,7 @@ step_value = "1 day"
 window_length = "1 year"
 
 [flow.sinks_sources.recharge]
+enabled = true
 first_clim = "first"
 ```
 
@@ -2953,7 +2966,7 @@ These options mean the same thing on every command that takes them. The page of 
 
 Top-level `[calibration]` section.
 
-- `calibration`[table] · optional · 116 user keys, 5 dev or expert
+- `calibration`[table] · optional · 117 user keys, 5 dev or expert
 - Start a file: `hmp config template --modules calibration` (download it), then `hmp check file.toml`. Minimal file
 [calibration]
 
@@ -3081,14 +3094,14 @@ Top-level `[calibration]` section.
 
 ## Tables on their own page
 
-This table holds 121 fields; above 120, each sub-table gets its own page.
+This table holds 122 fields; above 120, each sub-table gets its own page.
 
 `[calibration.protocol]`Published calibration method this file runs, named instead of retyped.19 user · 0 dev/expert
 `[calibration.window]`Dates bounding the samples every metric is computed on: the way to leave a spin-up out, with start = the first date scored.2 user · 0 dev/expert
 `[calibration.validation_window]`Dates kept apart from the search, with both bounds.2 user · 0 dev/expert
 `[[calibration.phases]]`Stages run one after the other, each calibrating its own parameters and freezing them for the next.25 user · 0 dev/expert
 `[calibration.parameters]`Per-parameter declarations (bounds, search_space, sampling, path).7 user · 0 dev/expert
-`[calibration.outputs]`Named observables extracted from each candidate run.34 user · 3 dev/expert
+`[calibration.outputs]`Named observables extracted from each candidate run.35 user · 3 dev/expert
 `[[calibration.objective_blocks]]`Weighted blocks making up a composite objective.6 user · 0 dev/expert
 `[calibration.aggregate]`How several scored targets become one cost: the fewest paired samples a member may be scored on.1 user · 0 dev/expert
 `[calibration.uncertainty]`How wide the search reports its own answer to be.4 user · 0 dev/expert
@@ -3099,7 +3112,7 @@ This table holds 121 fields; above 120, each sub-table gets its own page.
 
 Top-level `[data]` configuration for the data variables.
 
-- `data`[table] · optional · 337 user keys, 136 dev or expert
+- `data`[table] · optional · 342 user keys, 136 dev or expert
 - Start a file: `hmp config template --modules data` (download it), then `hmp check file.toml`. Minimal file
 
 Connections found in the code (1)
@@ -3123,7 +3136,7 @@ Connections found in the code (1)
 
 ## Tables on their own page
 
-This table holds 473 fields; above 120, each sub-table gets its own page.
+This table holds 478 fields; above 120, each sub-table gets its own page.
 
 `[data.crossings]`Crossings configuration (roads, railways, bridges, weirs and dams laid across the channels, read by [geographic.crossings]).8 user · 1 dev/expert
 `[data.dem]`DEM configuration used when 'dem' is listed in data.types.14 user · 1 dev/expert
@@ -3141,8 +3154,8 @@ This table holds 473 fields; above 120, each sub-table gets its own page.
 `[data.oceanic]`Oceanic configuration used when 'oceanic' is listed in data.types.11 user · 8 dev/expert
 `[data.piezometry]`Piezometry configuration (groundwater level time-series).11 user · 9 dev/expert
 `[data.water_quality]`Water quality configuration (physico-chemical parameters).12 user · 8 dev/expert
-`[data.recharge]`Recharge data: a synthetic series, custom files or SIM2 grids, in mm/day.16 user · 11 dev/expert
-`[data.runoff]`Runoff configuration (surface runoff time series).13 user · 6 dev/expert
+`[data.recharge]`Recharge data: a synthetic series, custom files or SIM2 grids, in mm/day.17 user · 11 dev/expert
+`[data.runoff]`Runoff configuration (surface runoff time series).14 user · 6 dev/expert
 `[data.precipitation]`Precipitation configuration (liquid and solid precipitation).14 user · 6 dev/expert
 `[data.etp]`ETP configuration (potential evapotranspiration).16 user · 6 dev/expert
 `[data.temperature]`Temperature configuration (air temperature time series).13 user · 6 dev/expert
@@ -3157,6 +3170,7 @@ This table holds 473 fields; above 120, each sub-table gets its own page.
 `[data.impervious]`Sealed share of the ground, 0 to 1 per pixel, read by the soil reservoir in place of its impervious_fraction ([flow.sinks_sources.recharge.soil]).9 user · 0 dev/expert
 `[data.infiltration_ratio]`Share of the soil excess that reaches the aquifer, 0 to 1 per pixel, read by the soil reservoir in place of its infiltration_ratio ([flow.sinks_sources.recharge.soil]); the rest runs off.10 user · 0 dev/expert
 `[data.curve_number]`SCS curve number (AMC II), read by the soil reservoir in place of its curve_number ([flow.sinks_sources.recharge.soil]): a raster, or a land cover (OCS GE, WorldCover, a raster of a named legend) read in the GCN250 table.13 user · 0 dev/expert
+`[data.volume_closure]`Volume closure: the loaded recharge and runoff are multiplied by one factor F so their multi-year mean matches the gauged discharge (Abherve 2022, eq. 12).3 user · 0 dev/expert
 
 
 <!-- https://docs.hydromodpy.fr/dev/reference/parameters/flow/index.html -->
@@ -3164,7 +3178,7 @@ This table holds 473 fields; above 120, each sub-table gets its own page.
 
 Flow-process configuration.
 
-- `flow`[table] · optional · 373 user keys, 105 dev or expert
+- `flow`[table] · optional · 375 user keys, 105 dev or expert
 - Start a file: `hmp config template --modules flow` (download it), then `hmp check file.toml`. Minimal file
 [flow]
 
@@ -3191,13 +3205,13 @@ Flow-process configuration.
 
 ## Tables on their own page
 
-This table holds 478 fields; above 120, each sub-table gets its own page.
+This table holds 480 fields; above 120, each sub-table gets its own page.
 
 `[flow.restart_from]`Optional hotstart: a prior run whose last time step seeds the initial heads (and the lake stage), overriding [flow.ic].2 user · 0 dev/expert
 `[flow.param]`Mapping of flow-parameter identifiers to native FieldParamConfig payloads.19 user · 3 dev/expert
 `[flow.bc]`Mapping of flow boundary-condition payloads parsed from `[flow.bc]`.23 user · 8 dev/expert
 `[flow.ic]`Validated flow initial-condition structure parsed from [flow.ic].10 user · 2 dev/expert
-`[flow.sinks_sources]`Typed sinks/sources payload (for example pumping wells).316 user · 92 dev/expert
+`[flow.sinks_sources]`Typed sinks/sources payload (for example pumping wells).318 user · 92 dev/expert
 
 
 <!-- https://docs.hydromodpy.fr/dev/reference/parameters/flow/sinks_sources/index.html -->
@@ -3205,21 +3219,21 @@ This table holds 478 fields; above 120, each sub-table gets its own page.
 
 Top-level container for all sink/source elements of the flow process.
 
-- `flow.sinks_sources`[table] · optional · 316 user keys, 92 dev or expert
+- `flow.sinks_sources`[table] · optional · 318 user keys, 92 dev or expert
 
 Connections found in the code (1)
 - The code says `flow.bc`: flow.bc names the boundary '...', which [flow.bc] does not hold. It holds .... A lake and a stream network are declared under [flow.sinks_sources].
 
 ## Tables on their own page
 
-This table holds 408 fields; above 120, each sub-table gets its own page.
+This table holds 410 fields; above 120, each sub-table gets its own page.
 
 `[flow.sinks_sources.wells]`Mapping of well ids to typed well payloads.27 user · 6 dev/expert
-`[flow.sinks_sources.lakes]`Mapping of lake ids to typed lake / reservoir payloads.134 user · 39 dev/expert
+`[flow.sinks_sources.lakes]`Mapping of lake ids to typed lake / reservoir payloads.135 user · 39 dev/expert
 `[flow.sinks_sources.sfr]`Mapping of stream-network ids to typed SFR payloads.116 user · 36 dev/expert
 `[flow.sinks_sources.flow_barriers]`Mapping of flow-barrier ids to typed HFB payloads (a backend that honors flow_barriers only).13 user · 0 dev/expert
-`[flow.sinks_sources.recharge]`Diffuse recharge.23 user · 5 dev/expert
-`[flow.sinks_sources.etp]`Diffuse evapotranspiration.3 user · 6 dev/expert
+`[flow.sinks_sources.recharge]`Diffuse recharge, built when its table says enabled = true.24 user · 5 dev/expert
+`[flow.sinks_sources.etp]`Diffuse evapotranspiration, built when its table says enabled = true.3 user · 6 dev/expert
 
 
 <!-- https://docs.hydromodpy.fr/dev/reference/parameters/index.html -->
@@ -3305,8 +3319,8 @@ Required sections first, then the others in the order of the code.
 `[metrics]`Where and when a run is scored after it ends: the station (default [site] gauge) and the window.3 user · 0 dev/expert
 `[publication]`Licence, creators and attribution written into every copy hmp publish makes of a result. hmp publish --public refuses a project without a licence.3 user · 0 dev/expert
 `[domain]`Domain configuration: the depth of the aquifer ([domain.depth_model]), its layering ([domain.layers], read by every solver) and the spatial-support mode used for heterogeneous parameter mapping (`none`, `geology`, or `zones`).25 user · 4 dev/expert
-`[data]`Data-managers configuration.337 user · 136 dev/expert
-`[flow]`Flow process configuration with declared parameter ids in [flow].param_list and payloads validated from [flow.param.<id>] TOML sections.373 user · 105 dev/expert
+`[data]`Data-managers configuration.342 user · 136 dev/expert
+`[flow]`Flow process configuration with declared parameter ids in [flow].param_list and payloads validated from [flow.param.<id>] TOML sections.375 user · 105 dev/expert
 `[transport]`Transport process configuration, with one parameter table per transport, written [transport.<name>].28 user · 22 dev/expert
 `[simulation]`Optional simulation orchestration block loaded from [simulation] and [[simulation.process]].25 user · 4 dev/expert
 `[solver]`Global solver block loaded from [solver]: the flow solver in solver.backend, the settings of each flow solver under its name, and the backend-agnostic preprocessing switches (solver.sink_fill, solver.drain_band_depth_m).14 user · 89 dev/expert
@@ -3314,10 +3328,10 @@ Required sections first, then the others in the order of the code.
 `[[export]]`The exports written at the end of a run, one [[export]] block per request, in the order of the file.10 user · 1 dev/expert
 `[observation]`Observation points declared in [observation] and sampled while the run still holds its fields.7 user · 0 dev/expert
 `[overview]`Optional overview report settings loaded from the [overview] section.14 user · 0 dev/expert
-`[mesh]`Optional mesh settings loaded from the [mesh] section: which engine meshes the model ('regular', 'triangle', 'voronoi' or 'catchment') and how fine.25 user · 9 dev/expert
-`[calibration]`Optional calibration settings loaded from the [calibration] section.116 user · 5 dev/expert
+`[mesh]`Optional mesh settings loaded from the [mesh] section: which engine meshes the model ('regular', 'triangle', 'voronoi' or 'catchment') and how fine.26 user · 9 dev/expert
+`[calibration]`Optional calibration settings loaded from the [calibration] section.117 user · 5 dev/expert
 `[spinup]`Optional cyclic spin-up settings loaded from the [spinup] section.5 user · 0 dev/expert
-`[recharge_estimates]`Recharge estimated from the loaded weather, gauge and piezometers with the methods of ESPERE (BRGM), printed beside the run's own recharge and written as the table recharge_estimates.24 user · 0 dev/expert
+`[recharge_estimates]`Recharge estimated from the loaded weather, gauge and piezometers with the methods of ESPERE (BRGM), printed beside the run's own recharge and written as the table recharge_estimates.26 user · 0 dev/expert
 
 
 <!-- https://docs.hydromodpy.fr/dev/reference/python/index.html -->
@@ -3384,7 +3398,7 @@ This is a final release: a name listed here changes only under the rules of the 
 `SpinupResult`Outcome of a spin-up loop.4 public members
 `StatusReport`The status of every case of the current plan.6 public members
 `Comparison`The tables of one comparison and the data of its figures.3 public members
-`PublishedLine`One line of `published.jsonl`: where a copy went, or where a file goes.5 public members
+`PublishedLine`One line of `published.jsonl`: where a copy went, or where a file goes.6 public members
 `PublishedProject`What `publish_project` wrote, and the runs it left out with the reason.1 public members
 `ExampleEntry`One cataloged example: what it is, and every file it needs.12 public members
 `InstallReport`What one `hmp example add` actually did.13 public members
@@ -3692,6 +3706,7 @@ A fix that changes the numbers of a run. A run of one of the listed versions is 
 | `network_fields_read_the_complete_map` | 2.0.0 | >=2.0.0a1,<=2.0.0rc1 | fields@network_agreement, fields@downslope_distance | The fields network_agreement and downslope_distance of a run compared the simulated network with the complete map, whatever map the calibration scored. They now read the map in the cost of the sealed output, the permanent one under map.calibrate_on = “permanent”. On a run that sealed several network outputs they read the output and the window of the phase that promoted it, where they read the first output. On a 64.6 km2 catchment calibrated on the permanent map, the cells mapped only go from 966 to 128, the count of the best trial. No sealed number moves, the two fields are rebuilt when read. |
 | `staged_trials_solved_at_the_k_of_the_file` | 2.0.0 | >=2.0.0a5,<=2.0.0rc1 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | In a staged calibration, a phase that samples property profiles only built its model once, before the values an earlier phase froze were written, and each trial rebuilt only the profiles it sampled. So the trials of the later phase, and a run promoted from a kept solve, solved at the value of the file while config.resolved.toml showed the frozen one. Each trial now rebuilds the frozen profiles too, and a frozen value that is no profile builds the model per trial. On example 04 with K frozen at 1.006e-4 m/s, the Sy stage solved at the 5e-5 m/s of project.toml and found Sy 0.0266 with NSE 0.962; at the frozen K it finds Sy 0.0253 with NSE 0.958. The phase scored on heads and the one scored on crossings gave the same Sy trials to the last digit, they now differ. |
 | `flat_substratum_sentinel_at_the_mask_edge` | 2.0.1 | >=2.0.0a1,<=2.0.0 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, metrics | With depth_model kind = “flat_substratum”, the aquifer bottom of a DEM pixel without data was set 1 m under the no-data value, so it stopped being read as no data. A mesh that samples the bottom (triangle, voronoi, a regular grid resampled from the DEM) blended it with the flat elevation on the cells next to the mask. With domain_extent = “watershed” these are the cells of the catchment edge: on a 31 km2 catchment at a flat bottom of 15 m, 768 of 779 edge cells had a bottom between -800 and -9 891 m, a column 100 times thicker than the 76 m of the others. A no-data pixel now keeps the no-data value and every sampled cell gets the flat elevation. A constant_thickness model and a regular grid on the DEM pixels do not change. |
+| `calendar_record_stamped_at_its_end_held_the_next_month` | 2.0.2 | >=2.0.0a1,<=2.0.0 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | A forcing record of one value per calendar month or year was read as the rate from its date to the next date. Stamped on the last day of each month, as an export of monthly means often is, each value was held over the next month under shorter stress periods: under daily periods, the January value fed February and the days of the first month were refused as not covered. The last value also stood for the median spacing of the dates, 29.5 days for a monthly record, so the 31st day of its month was not covered. Each value of a calendar record now holds its own month or year, wherever it is stamped in it. A daily record, and a monthly record stamped on the first day under monthly periods, do not change. Release 2.0.1 carries the bug too, and is not listed because this tree still reads as 2.0.1. |
 
 ## Defaults
 
@@ -3802,10 +3817,16 @@ A computation or a rule that changes without a bug. The effect says what it touc
 | `specific_yield_ceiling_at_one` | 2.0.2 | refusal | none | A specific yield is accepted up to 1, in a field and in the bounds of a calibration. The ceiling was 0.5, so a calibration that searched Sy up to 0.8, as some v1 scripts did, was refused when the file was read. The floor stays at 1e-4. A value that was accepted reads as before. |
 | `specific_yield_floor_at_1e_6` | 2.0.2 | refusal | none | A specific yield is accepted down to 1e-6, in a field and in the bounds of a calibration. The floor was 1e-4, so a search could not go below 0.01 per cent, while a sparsely fractured bedrock drains some 1e-5. A value that was accepted reads as before. |
 | `interval_end_at_the_bound_when_nothing_lies_beyond` | 2.0.2 | label | none | An end of the cost_profile interval of a calibrated value is marked as reaching the bound of its range when no solved trial lies beyond it. It was marked only when a trial sat exactly on the bound, which a design drawn over the whole box (lhs, lhs_zoom, random_search, scipy_de) never does, so a band that ran to a bound was reported as closed. A local search (scipy_nelder_mead, cma_es) keeps the old rule, since its band may stop where it stopped looking. The interval itself and the calibrated value do not change, and a session sealed before keeps the flag it was written with. |
+| `sites_read_from_project_toml_only` | 2.0.2 | refusal | none | hmp check and hmp run –dry-run refuse a [sites] section written in a file other than project.toml, and say to move it there. They used to expand the plan from that file, while hmp run reads [sites] from project.toml only and then stopped with ‘project.toml declares no [sites]’. |
+| `switches_enter_the_request_id` | 2.0.2 | identity | none | The request id of a run or of a calibration session changes once for a configuration that holds a boundary, a sink or a source, because the document it reads now writes its enabled switch. An unchanged file computes its run again once, under the next version of its name, and its numbers do not move. On example 04 the id goes from 4734042b to 1c046a30. |
+| `sites_share_a_station_folder` | 2.0.2 | refusal | none | A [sites] project accepts the folder of a station source of hydrometry, recharge or runoff written once for every site, when the source writes no station_ids, and a value a field offers itself, such as map.complete = “data.hydrography”. Each case reads the chronicle of its own station in that folder, data.<variable>.station or [site] gauge. Both were refused as a literal shared by every site, and had to be written in site_overrides/<site>.toml. |
+| `chronicle_covering_the_run_is_read` | 2.0.2 | refusal | none | A folder with several chronicles of one station reads the one whose dates cover the run, and among several that cover it the one whose dates are exactly those of the run. Every folder with two chronicles of a station was refused. A tie, or no chronicle that covers the run, is still refused. |
+| `file_source_without_path_reads_its_folder` | 2.0.2 | refusal | none | A file source of station chronicles that writes no path reads the folder of its variable in the workspace, data/<variable>/, as path = “workspace:.” did. It was refused with ‘File source requires path’. Without a workspace data folder it is still refused. |
+| `finest_step_read_among_chronicles_of_the_same_dates` | 2.0.2 | refusal | none | Among the chronicles of one station in a folder that have the same dates, the one with the finest step is read, its step read in its first dates. Two such chronicles, a daily and a monthly one, were refused. A period averages a finer record and could only hold a coarser one. |
 
 ## Key moves
 
-One key or one value that moves, in the configuration or in a stored document. A live configuration loads a move with a warning until the version in the column Refused from, and is refused with the new name after it. A sealed run reads the row in silence for the whole major line. A key that left is refused at once, with what to write instead.
+One key or one value that moves, in the configuration or in a stored document. A live configuration loads a move with a warning until the version in the column Refused from, and is refused with the new name after it. A sealed run reads the row in silence for the whole major line. A key that left is refused at once, with what to write instead. A key that became required is read, in a file that leaves it out, with the value that file meant, and the warning names the line to write.
 
 | Document | Form | Since | Refused from | Note |
 | --- | --- | --- | --- | --- |
@@ -3849,6 +3870,25 @@ One key or one value that moves, in the configuration or in a stored document. A
 | config | `export[*].variables -> export[*].variable` | 2.0.0 | 2.2.0 | - |
 | config | `sites.export[*].variables -> sites.export[*].variable` | 2.0.0 | 2.2.0 | - |
 | config | `sites.summary.variables -> sites.summary.variable` | 2.0.0 | 2.2.0 | - |
+| config | `flow.bc.{*}.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `flow.sinks_sources.recharge.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `flow.sinks_sources.etp.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `flow.sinks_sources.wells.{*}.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `flow.sinks_sources.lakes.{*}.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `flow.sinks_sources.lakes.{*}.cutoff_wall.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `flow.sinks_sources.sfr.{*}.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `flow.sinks_sources.flow_barriers.{*}.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `geographic.river_network.enabled: unwritten -> false, now required` | 2.0.2 | 3.0.0 | - |
+| config | `geographic.enforce_lakes.enabled: unwritten -> false, now required` | 2.0.2 | 3.0.0 | - |
+| config | `geographic.crossings.enabled: unwritten -> false, now required` | 2.0.2 | 3.0.0 | - |
+| config | `geographic.bed_regularization.enabled: unwritten -> false, now required` | 2.0.2 | 3.0.0 | - |
+| config | `flow.sinks_sources.recharge.soil.snow.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `recharge_estimates.soil.snow.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `flow.sinks_sources.lakes.{*}.bed_reconstruction.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `mesh.lake_refinement.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `calibration.outputs.{*}.model.extent.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `recharge_estimates.enabled: unwritten -> true, now required` | 2.0.2 | 3.0.0 | - |
+| config | `workflow.mode: unwritten -> what the sections imply, now required` | 2.0.2 | 3.0.0 | - |
 
 
 <!-- https://docs.hydromodpy.fr/dev/reference/changes.html -->
@@ -3863,16 +3903,30 @@ Defaults that changed
 A file that does not write these keys gets a different run.
 
 - `calibration.outputs.<name>.map.drawn_by``"heads"` to `"crossing"`
+- `flow.bc.<name>.enabled``true` to `required`
+- `flow.sinks_sources.etp.enabled``true` to `required`
+- `flow.sinks_sources.flow_barriers.<name>.enabled``true` to `required`
+- `flow.sinks_sources.lakes.<name>.cutoff_wall.enabled``true` to `required`
+- `flow.sinks_sources.lakes.<name>.enabled``true` to `required`
+- `flow.sinks_sources.recharge.enabled``true` to `required`
+- `flow.sinks_sources.sfr.<name>.enabled``true` to `required`
+- `flow.sinks_sources.wells.<name>.enabled``true` to `required`
 
-## Added (15)
+## Added (21)
 
+- `[calibration]`
+  - `calibration.outputs.<name>.model.extent.enabled`
 - `[data]`
   - `data.curve_number`
   - `data.etp.formula`
   - `data.impervious`
   - `data.infiltration_ratio`
   - `data.recharge.formula`
+  - `data.recharge.station`
+  - `data.runoff.station`
+  - `data.volume_closure`
 - `[flow]`
+  - `flow.sinks_sources.lakes.<name>.bed_reconstruction.enabled`
   - `flow.sinks_sources.recharge.scenario`
   - `flow.sinks_sources.recharge.soil.infiltration_ratio`
   - `flow.sinks_sources.recharge.soil.kc.high`
@@ -3880,13 +3934,15 @@ A file that does not write these keys gets a different run.
   - `flow.sinks_sources.recharge.soil.kc.months`
   - `flow.sinks_sources.recharge.soil.method`
   - `flow.sinks_sources.recharge.soil.snow`
+- `[mesh]`
+  - `mesh.lake_refinement.enabled`
 - `[recharge_estimates]`
   - `recharge_estimates`
 - `[sites]`
   - `sites.design`
   - `sites.summary.window`
 
-## Changed (6)
+## Changed (14)
 
 - `[calibration]`
   - `calibration.objective` form: `"rmse" | "nse" | "kge" | "mae" | "nse_log" | "nse_delta" | "nse_seasonal" | "reservoir" | "distance_gap" | "distance_mean"` to `"rmse" | "nse" | "kge" | "mae" | "nse_log" | "nse_delta" | "nse_seasonal" | "reservoir" | "distance_gap" | "distance_mean" | "bfi_error"`
@@ -3895,6 +3951,15 @@ A file that does not write these keys gets a different run.
   - `calibration.phases.objective` form: `"rmse" | "nse" | "kge" | "mae" | "nse_log" | "nse_delta" | "nse_seasonal" | "reservoir" | "distance_gap" | "distance_mean"` to `"rmse" | "nse" | "kge" | "mae" | "nse_log" | "nse_delta" | "nse_seasonal" | "reservoir" | "distance_gap" | "distance_mean" | "bfi_error"`
   - `calibration.phases.regime` form: `"steady" | "transient"` to `"steady" | "transient" | "soil"`
   - `calibration.protocol.transient_metric` form: `"rmse" | "nse" | "kge" | "mae" | "nse_log" | "nse_delta" | "nse_seasonal" | "reservoir" | "distance_gap" | "distance_mean"` to `"rmse" | "nse" | "kge" | "mae" | "nse_log" | "nse_delta" | "nse_seasonal" | "reservoir" | "distance_gap" | "distance_mean" | "bfi_error"`
+- `[flow]`
+  - `flow.bc.<name>.enabled` default: `true` to `required`; required: `None` to `True`
+  - `flow.sinks_sources.etp.enabled` default: `true` to `required`; required: `None` to `True`
+  - `flow.sinks_sources.flow_barriers.<name>.enabled` default: `true` to `required`; required: `None` to `True`
+  - `flow.sinks_sources.lakes.<name>.cutoff_wall.enabled` default: `true` to `required`; required: `None` to `True`
+  - `flow.sinks_sources.lakes.<name>.enabled` default: `true` to `required`; required: `None` to `True`
+  - `flow.sinks_sources.recharge.enabled` default: `true` to `required`; required: `None` to `True`
+  - `flow.sinks_sources.sfr.<name>.enabled` default: `true` to `required`; required: `None` to `True`
+  - `flow.sinks_sources.wells.<name>.enabled` default: `true` to `required`; required: `None` to `True`
 
 
 <!-- https://docs.hydromodpy.fr/dev/reference/cli/calibrate.html -->
@@ -8649,7 +8714,7 @@ Repeat the table: one `[[calibration.objective_blocks]]` block per item.
 
 Named observables extracted from each candidate run.
 
-- `calibration.outputs`{ name = table } · optional · 34 user keys, 3 dev or expert
+- `calibration.outputs`{ name = table } · optional · 35 user keys, 3 dev or expert
 
 One table per name you choose: `[calibration.outputs.<name>]`. The name is free text.
 
@@ -9082,6 +9147,11 @@ Only with `support = "network"`.
 The transient two-bound mode of a network output.
 
 [calibration.outputs.<name>.model.extent]
+
+`enabled = ‹true | false›` : Whether the output scores the two bounds of a transient run. false keeps the table in the file and reads it as absent: the output reads one state. required experimental
+**Path**: `calibration.outputs.<name>.model.extent.enabled`
+**More**: Required, so the table never switches itself on.
+**Accepted**: true | false
 
 `# flowing_at_least = ‹string›` : How long a cell has to flow in a year to enter the maximal mask, with its unit: '30 d', '1 month'. experimental
 **Path**: `calibration.outputs.<name>.model.extent.flowing_at_least`
@@ -10273,7 +10343,7 @@ Top-level potential evapotranspiration configuration.
 
 Connections found in the code (3)
 - Read when `data.types` lists `"etp"`.
-- Same name `[flow.sinks_sources.etp]` Diffuse evapotranspiration.
+- Same name `[flow.sinks_sources.etp]` Diffuse evapotranspiration, built when its table says enabled = true.
 - The code says `flow.sinks_sources.recharge.soil`: [flow.sinks_sources.recharge.soil] empties the soil with daily ETP, and no [data.etp] section says where to read it: add a [[data.etp.sources]] block, for example source = "sim2" with extent = "watershed".
 
 [data.etp]
@@ -10314,7 +10384,7 @@ Connections found in the code (1)
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.etp.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -10653,7 +10723,7 @@ Repeat the table: one `[[data.humidity.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.humidity.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -10812,8 +10882,9 @@ Top-level hydrometry configuration.
 
 - `data.hydrometry`[table] · optional · 12 user keys, 8 dev or expert
 
-Connections found in the code (1)
+Connections found in the code (2)
 - Read when `data.types` lists `"hydrometry"`.
+- The code says `data.volume_closure`: [data.volume_closure] cannot compute F: .... It closes the volume against the one gauge at the outlet: load one station under [data.hydrometry], or write factor = <number> to skip the gauge.
 
 [data.hydrometry]
 
@@ -10839,7 +10910,7 @@ Repeat the table: one `[[data.hydrometry.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.hydrometry.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -11212,7 +11283,7 @@ Repeat the table: one `[[data.intermittency.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.intermittency.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -11535,7 +11606,7 @@ Repeat the table: one `[[data.lake_inflow.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.lake_inflow.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -11636,7 +11707,7 @@ Repeat the table: one `[[data.lake_levels.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.lake_levels.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -11737,7 +11808,7 @@ Repeat the table: one `[[data.lake_outflow.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.lake_outflow.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -11838,7 +11909,7 @@ Repeat the table: one `[[data.lake_withdrawal.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.lake_withdrawal.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -12018,7 +12089,7 @@ Repeat the table: one `[[data.oceanic.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.oceanic.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -12132,7 +12203,7 @@ Repeat the table: one `[[data.piezometry.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.piezometry.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -12256,7 +12327,7 @@ Connections found in the code (1)
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.precipitation.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -12415,7 +12486,7 @@ Repeat the table: one `[[data.radiation.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.radiation.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -12499,11 +12570,12 @@ Repeat the table: one `[[data.radiation.sources]]` block per item.
 
 Top-level recharge configuration.
 
-- `data.recharge`[table] · optional · 16 user keys, 11 dev or expert
+- `data.recharge`[table] · optional · 17 user keys, 11 dev or expert
 
-Connections found in the code (4)
+Connections found in the code (5)
 - Read when `data.types` lists `"recharge"`.
-- Same name `[flow.sinks_sources.recharge]` Diffuse recharge.
+- Same name `[flow.sinks_sources.recharge]` Diffuse recharge, built when its table says enabled = true.
+- The code says `data.volume_closure`: [data.volume_closure] cannot compute F: the loaded recharge holds no value. Check [data.recharge] and its period.
 - The code says `simulation.time`: [data.recharge] formula = "..." has no yearly value over ... to ...: .... Widen [simulation.time] to whole years.
 - The code says `flow.sinks_sources.recharge.soil`: [flow.sinks_sources.recharge.soil] computes the recharge from the precipitation and the ETP, and data.types also loads one from [data.recharge]: the model would receive one and ignore the other. Remove "recharge" from data.types to keep the soil reservoir (and write recharge__delete = true under [data] if a base file declares it), or remove [flow.sinks_sources.recharge.soil] to use the loaded rech
 
@@ -12520,6 +12592,13 @@ Connections found in the code (4)
 **More**: Optional: when neither bound is declared, the loader inherits [simulation.time].end_datetime, or [overview].date_end in overview mode. Declare it only to fetch a window WIDER than the simulation, typically a cache shared by several runs. Must be declared together with date_start.
 **Accepted**: string
 **Example**: `"2025-12-31"`
+
+`# station = "J301433001"` : Code of the chronicle this section reads in a station source, the <code> of <variable>_custom_<code>_<start>_<end>_<step>.csv in a folder of chronicles. varies by site example value
+**Path**: `data.recharge.station`
+**More**: Unset, it is [site] gauge. A source whose station_ids leaves it out is refused. In a [sites] project a column of the site table can fill it.
+**Accepted**: string
+**Example**: `"J301433001"`
+**Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
 `# formula = "turc"` : Compute a steady recharge from the yearly weather instead of loading a series: the formula runs on each complete calendar year of the run on the basin mean of [data.precipitation] (and of [data.temperature] for turc), and the run takes the mean over the years as its one rate. experimental example value
 **Path**: `data.recharge.formula`
@@ -12542,7 +12621,7 @@ Repeat the table: one `[[data.recharge.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.recharge.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -12657,7 +12736,7 @@ Repeat the table: one `[[data.recharge.sources]]` block per item.
 
 Top-level runoff configuration.
 
-- `data.runoff`[table] · optional · 13 user keys, 6 dev or expert
+- `data.runoff`[table] · optional · 14 user keys, 6 dev or expert
 
 Connections found in the code (4)
 - Read when `data.types` lists `"runoff"`.
@@ -12679,6 +12758,13 @@ Connections found in the code (4)
 **Accepted**: string
 **Example**: `"2025-12-31"`
 
+`# station = "J301433001"` : Code of the chronicle this section reads in a station source, the <code> of <variable>_custom_<code>_<start>_<end>_<step>.csv in a folder of chronicles. varies by site example value
+**Path**: `data.runoff.station`
+**More**: Unset, it is [site] gauge. A source whose station_ids leaves it out is refused. In a [sites] project a column of the site table can fill it.
+**Accepted**: string
+**Example**: `"J301433001"`
+**Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
+
 ## `[[data.runoff.sources]]`
 
 Configuration for one runoff data source.
@@ -12693,7 +12779,7 @@ Repeat the table: one `[[data.runoff.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.runoff.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -12873,7 +12959,7 @@ Repeat the table: one `[[data.soil_moisture.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.soil_moisture.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -13057,7 +13143,7 @@ Repeat the table: one `[[data.temperature.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.temperature.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -13131,6 +13217,45 @@ Repeat the table: one `[[data.temperature.sources]]` block per item.
 **Accepted**: string
 
 
+<!-- https://docs.hydromodpy.fr/dev/reference/parameters/data/volume_closure.html -->
+# `[data.volume_closure]`
+
+Multiply the loaded recharge and runoff by one factor F that closes the volume.
+
+- `data.volume_closure`[table] · optional · 3 user keys
+
+Connections found in the code (2)
+- The code says `data.recharge`: [data.volume_closure] cannot compute F: the loaded recharge holds no value. Check [data.recharge] and its period.
+- The code says `data.hydrometry`: [data.volume_closure] cannot compute F: .... It closes the volume against the one gauge at the outlet: load one station under [data.hydrometry], or write factor = <number> to skip the gauge.
+
+[data.volume_closure]
+
+`factor = "gauge"` : Where F comes from, required. required > 0 example value
+**Path**: `data.volume_closure.factor`
+**More**: "gauge" computes it as the mean gauged discharge depth over the mean of recharge plus runoff on the window. A number is F written by hand: no gauge is read and no window is allowed.
+**Values**:
+- `"gauge"`
+**Accepted**: number or "gauge"
+**Valid range**: > 0 (refused outside)
+**Example**: `"gauge"`, `1.12`
+
+## `[data.volume_closure.window]`
+
+A closed range of days, `start` and `end` included.
+
+[data.volume_closure.window]
+
+`start = "2010-01-01"` : First day F is computed on, as an ISO 8601 date. required example value
+**Path**: `data.volume_closure.window.start`
+**Accepted**: date "YYYY-MM-DD"
+**Example**: `"2010-01-01"`
+
+`end = "2020-12-31"` : Last day F is computed on, included, as an ISO 8601 date. required example value
+**Path**: `data.volume_closure.window.end`
+**Accepted**: date "YYYY-MM-DD"
+**Example**: `"2020-12-31"`
+
+
 <!-- https://docs.hydromodpy.fr/dev/reference/parameters/data/water_quality.html -->
 # `[data.water_quality]`
 
@@ -13169,7 +13294,7 @@ Repeat the table: one `[[data.water_quality.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.water_quality.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -13290,7 +13415,7 @@ Repeat the table: one `[[data.wind.sources]]` block per item.
 
 `# station_ids = ‹list of string›` : Station identifiers to select, whether stations are read from a custom source or fetched from an API source such as Hub'Eau. varies by site
 **Path**: `data.wind.sources.station_ids`
-**More**: For a station source of hydrometry, recharge or runoff, unset means [site] gauge, and a list that leaves the gauge out is refused.
+**More**: For a station source of hydrometry, recharge or runoff, unset means the station of the section (data.<variable>.station, else [site] gauge), and a list that leaves that station out is refused. A file source that writes no path reads the folder of its variable in the workspace, data/<variable>/.
 **Accepted**: list of string
 **Varies by site**: yes: in a project of many sites, bind it to a column with `sites.bind` or set it in a per-site overlay; a literal value is refused
 
@@ -14468,7 +14593,7 @@ Mapping of flow boundary-condition payloads parsed from `[flow.bc]`.
 Supported TOML sections
 
 - `[flow.bc.<id>]`, one block per boundary, keyed by what it is. Canonical ids: `drainage`, `ocean`, `stream`, `north_side`, `south_side`, `east_side`, `west_side`
-- declaring a block is what activates the boundary, and `enabled = false` switches it off. An empty block is enough for a boundary the registry describes entirely, such as a drainage
+- each block writes `enabled = true` to build the boundary, or `enabled = false` to keep it and build nothing. A boundary the registry describes entirely, such as a drainage, needs no other key
 
 Common keys
 
@@ -14502,6 +14627,11 @@ Connections found in the code (1)
 - `"drain"` : A drain with the linear exchange q = C (h - h_ref); MODFLOW builds a DRN.
 **Accepted**: "dirichlet" | "drain"
 
+`enabled = ‹true | false›` : Whether the run builds this boundary: true builds it, false keeps the table and builds nothing from it. required
+**Path**: `flow.bc.<name>.enabled`
+**More**: Required, so a table never switches itself on.
+**Accepted**: true | false
+
 `id = "drainage"` : Canonical name of the boundary, the key of its [flow.bc.<id>] table: 'drainage', 'ocean', 'stream', 'north_side', 'south_side', 'east_side' or 'west_side'. required example value
 **Path**: `flow.bc.<name>.id`
 **More**: It fixes where the boundary applies.
@@ -14509,14 +14639,9 @@ Connections found in the code (1)
 **Accepted**: string
 **Example**: `"drainage"`
 
-`# enabled = true` : Whether the run builds this boundary.
-**Path**: `flow.bc.<name>.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
-**Accepted**: true | false
-
 `# value = ‹number or list of number›` : Boundary-condition value, scalar or one value per stress period.
 **Path**: `flow.bc.<name>.value`
-**More**: On a head boundary it is the head in metres; left out with no forcing, the table only activates the boundary and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
+**More**: On a head boundary it is the head in metres; left out with no forcing, the boundary is kept and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
 **Accepted**: number or list of number
 
 `# description = ""` : Free text about the boundary, kept with the configuration.
@@ -14553,6 +14678,11 @@ Connections found in the code (1)
 - `"drain"` : A drain with the linear exchange q = C (h - h_ref); MODFLOW builds a DRN.
 **Accepted**: "dirichlet" | "drain"
 
+`enabled = ‹true | false›` : Whether the run builds this boundary: true builds it, false keeps the table and builds nothing from it. required
+**Path**: `flow.bc.<name>.enabled`
+**More**: Required, so a table never switches itself on.
+**Accepted**: true | false
+
 `id = "drainage"` : Canonical name of the boundary, the key of its [flow.bc.<id>] table: 'drainage', 'ocean', 'stream', 'north_side', 'south_side', 'east_side' or 'west_side'. required example value
 **Path**: `flow.bc.<name>.id`
 **More**: It fixes where the boundary applies.
@@ -14560,14 +14690,9 @@ Connections found in the code (1)
 **Accepted**: string
 **Example**: `"drainage"`
 
-`# enabled = true` : Whether the run builds this boundary.
-**Path**: `flow.bc.<name>.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
-**Accepted**: true | false
-
 `# value = ‹number or list of number›` : Boundary-condition value, scalar or one value per stress period.
 **Path**: `flow.bc.<name>.value`
-**More**: On a head boundary it is the head in metres; left out with no forcing, the table only activates the boundary and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
+**More**: On a head boundary it is the head in metres; left out with no forcing, the boundary is kept and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
 **Accepted**: number or list of number
 
 `# description = ""` : Free text about the boundary, kept with the configuration.
@@ -15455,9 +15580,9 @@ Connections found in the code (1)
 
 [flow.sinks_sources.etp]
 
-`# enabled = true` : Whether the model takes this evapotranspiration.
+`enabled = ‹true | false›` : Whether the model takes this evapotranspiration: true builds it, false keeps the table and builds nothing from it. required
 **Path**: `flow.sinks_sources.etp.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
+**More**: Required, so a table never switches itself on.
 **Accepted**: true | false
 
 `# values = 0.0` : Evapotranspiration rate, in the unit that units names (mm/day by default): one number, one number per stress period, a table {period: value}, or the series loaded from [data.etp].
@@ -15527,9 +15652,9 @@ One table per name you choose: `[flow.sinks_sources.flow_barriers.<name>]`. The 
 
 [flow.sinks_sources.flow_barriers.<name>]
 
-`# enabled = true` : Whether this barrier is built. experimental
+`enabled = ‹true | false›` : Whether this barrier is built: true builds it, false keeps the table and builds nothing from it. required experimental
 **Path**: `flow.sinks_sources.flow_barriers.<name>.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
+**More**: Required, so a table never switches itself on.
 **Accepted**: true | false
 
 `# auto = false` : Auto-place the dam cutoff wall (lakes only): the trace is derived at bind time as the chord across the reservoir at its downstream neck (the footprint point nearest the catchment outlet), perpendicular to the outlet-flow direction. experimental
@@ -15608,11 +15733,16 @@ One table per name you choose: `[flow.sinks_sources.flow_barriers.<name>]`. The 
 
 Typed boundary-condition payload for one MODFLOW 6 LAK lake.
 
-- `flow.sinks_sources.lakes`{ name = table } · optional · 134 user keys, 39 dev or expert
+- `flow.sinks_sources.lakes`{ name = table } · optional · 135 user keys, 39 dev or expert
 
 One table per name you choose: `[flow.sinks_sources.lakes.<name>]`. The name is free text.
 
 [flow.sinks_sources.lakes.<name>]
+
+`enabled = ‹true | false›` : Whether this lake is built: true builds it, false keeps the table and builds nothing from it. required
+**Path**: `flow.sinks_sources.lakes.<name>.enabled`
+**More**: Required, so a table never switches itself on.
+**Accepted**: true | false
 
 `bedleak = 1e-06` : Lake-bed leakance [1/T] = K_bed / thickness_bed. required >= 0 calibrable · log example value
 **Path**: `flow.sinks_sources.lakes.<name>.bedleak`
@@ -15630,11 +15760,6 @@ One table per name you choose: `[flow.sinks_sources.lakes.<name>]`. The name is 
 **Unit**: m
 **Example**: `45.0`
 **Was**: `flow.sinks_sources.lakes.stageinit`
-
-`# enabled = true` : Whether this lake is built.
-**Path**: `flow.sinks_sources.lakes.<name>.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
-**Accepted**: true | false
 
 `# bedleak_unit = "1/s"` : Unit of bedleak (leakance, 1/T): one of 1/s, 1/day, 1/h, 1/min (aliases like 1/d accepted).
 **Path**: `flow.sinks_sources.lakes.<name>.bedleak_unit`
@@ -15670,6 +15795,11 @@ One table per name you choose: `[flow.sinks_sources.lakes.<name>]`. The name is 
 Opt-in carving of the real lake bed from bathymetry into the grid.
 
 [flow.sinks_sources.lakes.<name>.bed_reconstruction]
+
+`enabled = ‹true | false›` : Whether the real lake bed is carved into the grid. false keeps the table in the file and reads it as absent: the lake keeps a flat reservoir. required
+**Path**: `flow.sinks_sources.lakes.<name>.bed_reconstruction.enabled`
+**More**: Required, so the table never switches itself on.
+**Accepted**: true | false
 
 `# reconcile_to_abacus = true` : Re-map the regridded bed so the cell area-vs-elevation distribution matches the abacus (the abacus is the storage source of truth).
 **Path**: `flow.sinks_sources.lakes.<name>.bed_reconstruction.reconcile_to_abacus`
@@ -16108,9 +16238,9 @@ The flow barrier of a lake dam, laid on the lake shore.
 
 [flow.sinks_sources.lakes.<name>.cutoff_wall]
 
-`# enabled = true` : Whether this barrier is built. experimental
+`enabled = ‹true | false›` : Whether this barrier is built: true builds it, false keeps the table and builds nothing from it. required experimental
 **Path**: `flow.sinks_sources.lakes.<name>.cutoff_wall.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
+**More**: Required, so a table never switches itself on.
 **Accepted**: true | false
 
 `# auto = false` : Auto-place the dam cutoff wall (lakes only): the trace is derived at bind time as the chord across the reservoir at its downstream neck (the footprint point nearest the catchment outlet), perpendicular to the outlet-flow direction. experimental
@@ -17341,7 +17471,7 @@ What this segment reads, a constant or a csv.
 
 Typed payload for diffuse recharge over the model domain.
 
-- `flow.sinks_sources.recharge`[table] · optional · 23 user keys, 5 dev or expert
+- `flow.sinks_sources.recharge`[table] · optional · 24 user keys, 5 dev or expert
 
 Connections found in the code (3)
 - Same name `[data.recharge]` Recharge data: a synthetic series, custom files or SIM2 grids, in mm/day. Read when `data.types` lists `"recharge"`.
@@ -17350,9 +17480,9 @@ Connections found in the code (3)
 
 [flow.sinks_sources.recharge]
 
-`# enabled = true` : Whether the model receives this recharge.
+`enabled = ‹true | false›` : Whether the model receives this recharge: true builds it, false keeps the table and builds nothing from it. required
 **Path**: `flow.sinks_sources.recharge.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
+**More**: Required, so a table never switches itself on.
 **Accepted**: true | false
 
 `# values = 0.0` : Recharge rate: one number, one number per stress period, or a table {period: value} that states every period, in the unit that 'units' names (mm/day by default). mm/day calibrable
@@ -17548,6 +17678,11 @@ Connections found in the code (1)
 
 [flow.sinks_sources.recharge.soil.snow]
 
+`enabled = ‹true | false›` : Whether the snow pack melts the precipitation over the days. false keeps the table in the file and reads it as absent: all precipitation reaches the ground as rain the same day. required experimental
+**Path**: `flow.sinks_sources.recharge.soil.snow.enabled`
+**More**: Required, so the table never switches itself on.
+**Accepted**: true | false
+
 `# melt_start = 0.0` : Temperature at or below which nothing melts and all precipitation is snow, in degC. degC [-10, 10] experimental
 **Path**: `flow.sinks_sources.recharge.soil.snow.melt_start`
 **Accepted**: number
@@ -17599,9 +17734,9 @@ One table per name you choose: `[flow.sinks_sources.sfr.<name>]`. The name is fr
 
 [flow.sinks_sources.sfr.<name>]
 
-`# enabled = true` : Whether this stream network is built.
+`enabled = ‹true | false›` : Whether this stream network is built: true builds it, false keeps the table and builds nothing from it. required
 **Path**: `flow.sinks_sources.sfr.<name>.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
+**More**: Required, so a table never switches itself on.
 **Accepted**: true | false
 
 `# min_reach_length = "0 m"` : Prune reaches shorter than this [L] (0 keeps all reaches). m
@@ -19113,9 +19248,9 @@ One table per name you choose: `[flow.sinks_sources.wells.<name>]`. The name is 
 
 [flow.sinks_sources.wells.<name>]
 
-`# enabled = true` : Whether this well pumps or injects.
+`enabled = ‹true | false›` : Whether this well pumps or injects: true builds it, false keeps the table and builds nothing from it. required
 **Path**: `flow.sinks_sources.wells.<name>.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
+**More**: Required, so a table never switches itself on.
 **Accepted**: true | false
 
 `# flux = ‹number or list of number›` : Well rate, in the unit that units names (m3/s by default). calibrable
@@ -19835,6 +19970,7 @@ Connections found in the code (4)
 
 `# enabled = false` : Enable DEM-based river-network extraction from flow accumulation during geographic preprocessing.
 **Path**: `geographic.river_network.enabled`
+**More**: Written whenever the table writes another key, so the table never switches the step by itself.
 **Accepted**: true | false
 
 `# threshold_mode = "area_km2"` : Stream-initiation threshold selector.
@@ -19890,6 +20026,7 @@ Lake footprint polygons that the ground corrections leave alone.
 
 `# enabled = false` : Read the lake footprint polygons of lake_geometry_path as lakes of the ground, so the crossing notch and the bed regularisation leave them alone.
 **Path**: `geographic.enforce_lakes.enabled`
+**More**: Written whenever the table writes another key, so the table never switches the step by itself.
 **Accepted**: true | false
 
 `# lake_geometry_path = ‹path›` : Lake footprint polygons (gpkg/shp). only if enabled = true
@@ -19914,7 +20051,7 @@ Connections found in the code (5)
 
 `# enabled = false` : Notch the ground at the crossings of the channel tree with the declared structures, then delineate again on the notched ground.
 **Path**: `geographic.crossings.enabled`
-**More**: Needs [geographic.river_network] enabled.
+**More**: Needs [geographic.river_network] enabled. Written whenever the table writes another key, so the table never switches the step by itself.
 **Accepted**: true | false
 
 `# path = ‹path›` : Vector file of the structures, with the columns 'kind', 'source', 'name' and 'drop_m' of the crossings data variable. only if enabled = true
@@ -19970,7 +20107,7 @@ Connections found in the code (2)
 
 `# enabled = false` : Regularise the channel bed of the model top: the least-change fit of the ground that never rises downstream along the channel tree, with the crossing notches as gaps and the declared weirs and dams as drops.
 **Path**: `geographic.bed_regularization.enabled`
-**More**: Needs [geographic.river_network] enabled.
+**More**: Needs [geographic.river_network] enabled. Written whenever the table writes another key, so the table never switches the step by itself.
 **Accepted**: true | false
 
 `# min_slope = 0.0001` : Minimum drop of the fitted bed per metre along the channel (m/m), given to the flats the fit pools. - >= 0
@@ -20015,7 +20152,7 @@ Three rules hold for the whole file.
 
 - A file has only the top-level sections listed in TOML parameters. A name that is not one of them is refused: `Unknown top-level TOML section(s): flows`.
 - A key that the table does not know is refused, and the message names the table: `Unknown TOML key(s) in [flow]: flow_regme`.
-- Two things are required in every file: a `[site]` with `site.name` when the file models a real catchment, and `[geographic]`. In its standard mode, `[geographic]` needs `[geographic.catchment]` with `geographic.catchment.kind`, and `kind = "dem"` needs a DEM declared in `data.dem.sources`. With these keys, `hmp check` accepts the file. `[workflow]` can be left out: the sections of the file say what it does. A file never writes the project root: it is the folder that holds `project.toml`.
+- Three things are required in every file: `workflow.mode`, which says what `hmp run` does, a `[site]` with `site.name` when the file models a real catchment, and `[geographic]`. In its standard mode, `[geographic]` needs `[geographic.catchment]` with `geographic.catchment.kind`, and `kind = "dem"` needs a DEM declared in `data.dem.sources`. With these keys, `hmp check` accepts the file. A file written before 2.0.2 that leaves out the mode runs the one its sections imply, with a warning. A file never writes the project root: it is the folder that holds `project.toml`.
 
 ## `base_config`: start from another file
 
@@ -20287,19 +20424,21 @@ The links of this site accept both spellings: `flow.param.K.field.value` and `fl
 
 ## One rule switches a boundary on
 
-A boundary, a sink or a source is active when its table is declared, and `enabled = false` keeps the table and switches it off. There is no list of what is active. An empty table is enough when nothing is left to say:
+A boundary, a sink or a source is active when its table says `enabled = true`, and `enabled = false` keeps the table and switches it off. The key is required, so a table never switches itself on by being written, and there is no list of what is active. A table with nothing else to say holds this one key:
 
 ```
 [flow.bc.drainage]               # drains at the top, conductance from K
+enabled = true
 
 [flow.sinks_sources.recharge]    # the rate comes from [data.recharge]
+enabled = true
 
-[flow.bc.ocean]
+[flow.bc.ocean]                  # kept for later, builds nothing
+enabled = false
 value = 0.0
-enabled = false                  # kept for later, builds nothing
 ```
 
-The tables are `flow.bc.<name>`, `[flow.sinks_sources.recharge]`, `[flow.sinks_sources.etp]`, and one table per entry of `wells`, `lakes`, `sfr` and `flow_barriers`.
+The tables are `flow.bc.<name>`, `[flow.sinks_sources.recharge]`, `[flow.sinks_sources.etp]`, one table per entry of `wells`, `lakes`, `sfr` and `flow_barriers`, and the `cutoff_wall` of a lake. The steps of `[geographic]` that are off by default, `river_network`, `enforce_lakes`, `crossings` and `bed_regularization`, write `enabled` as soon as their table writes another key. A file written before 2.0.2 that leaves the key out is read as it was meant then, on for a boundary and off for a geographic step, with a warning that names the line to write, and `hmp doctor --fix-config` writes it.
 
 ## Profiles
 
@@ -20336,7 +20475,7 @@ The second file wrote `value = "0.36 m/h"` under a parent that had `unit = "m/s"
 
 The mesh engine and the sizes it meshes the model with.
 
-- `mesh`[table] · optional · 25 user keys, 9 dev or expert
+- `mesh`[table] · optional · 26 user keys, 9 dev or expert
 - Start a file: `hmp config template --modules mesh` (download it), then `hmp check file.toml`. Minimal file
 [mesh]
 
@@ -20473,6 +20612,11 @@ Connections found in the code (1)
 - The code says `flow.sinks_sources.lakes`: flow.sinks_sources.lakes: %d cell(s) claimed by multiple lakes reassigned to their largest-overlap lake (sill cells on a mesh coarser than the lake gap). Refine mesh.lake_refinement further if the sill needs to be sharper.
 
 [mesh.lake_refinement]
+
+`enabled = ‹true | false›` : Whether the mesh is refined on the lake shore and the structures. false keeps the table in the file and reads it as absent: the mesh keeps its own cell size there. required
+**Path**: `mesh.lake_refinement.enabled`
+**More**: Required, so the table never switches itself on.
+**Accepted**: true | false
 
 `# cell_size = 40.0` : Target cell size, in metres, in the lake shoreline band: the side of the square of the same mean area as the cells, as mesh.cell_size. m > 0
 **Path**: `mesh.lake_refinement.cell_size`
@@ -21020,7 +21164,7 @@ The licence and the authorship written into every publication.
 
 Every user key whose unit or form the code declares, grouped by kind of quantity. Files and folders come last.
 
-Lengths, depths and distances (82) · Water depths and soil capacities (2) · Durations (17) · Conductivities and fluxes (6) · Storage (1) · Discharges (1) · Areas (2) · Concentrations (4) · Counts and indices (37) · Fractions and ratios (43) · Dates (4) · Coordinate systems (14) · Other units (46) · Other numbers (17) · Files and folders (102)
+Lengths, depths and distances (82) · Water depths and soil capacities (2) · Durations (17) · Conductivities and fluxes (6) · Storage (1) · Discharges (1) · Areas (2) · Concentrations (4) · Counts and indices (37) · Fractions and ratios (43) · Dates (6) · Coordinate systems (14) · Other units (46) · Other numbers (17) · Files and folders (102)
 
 Filter
 
@@ -21293,6 +21437,8 @@ Dimensionless, percent.
 
 | Path | Unit | Default | What it is |
 | --- | --- | --- | --- |
+| `data.volume_closure.window.end` | | required | Last day F is computed on, included, as an ISO 8601 date. |
+| `data.volume_closure.window.start` | | required | First day F is computed on, as an ISO 8601 date. |
 | `metrics.window.end` | | required | Last day the scores count, included, as an ISO 8601 date. |
 | `metrics.window.start` | | required | First day the scores count, as an ISO 8601 date. |
 | `simulation.time.end_datetime` | | not set | Simulation window upper datetime bound, interpreted as inclusive. |
@@ -21507,9 +21653,14 @@ The code declares no unit for these.
 
 Recharge estimated from the loaded data, to compare with the run's own.
 
-- `recharge_estimates`[table] · optional · 24 user keys
+- `recharge_estimates`[table] · optional · 26 user keys
 - Start a file: `hmp config template --modules recharge_estimates` (download it), then `hmp check file.toml`. Minimal file
 [recharge_estimates]
+
+`enabled = ‹true | false›` : Whether the run computes the recharge estimates. false keeps the table in the file and reads it as absent: no estimate is computed. required experimental
+**Path**: `recharge_estimates.enabled`
+**More**: Required, so the table never switches itself on.
+**Accepted**: true | false
 
 `# methods = "all"` : Methods to run, or "all". experimental
 **Path**: `recharge_estimates.methods`
@@ -21718,6 +21869,11 @@ Connections found in the code (1)
 - Same name `[flow.sinks_sources.recharge.soil.snow]` Snow pack melted with the daily temperature of [data.temperature].
 
 [recharge_estimates.soil.snow]
+
+`enabled = ‹true | false›` : Whether the snow pack melts the precipitation over the days. false keeps the table in the file and reads it as absent: all precipitation reaches the ground as rain the same day. required experimental
+**Path**: `recharge_estimates.soil.snow.enabled`
+**More**: Required, so the table never switches itself on.
+**Accepted**: true | false
 
 `# melt_start = 0.0` : Temperature at or below which nothing melts and all precipitation is snow, in degC. degC [-10, 10] experimental
 **Path**: `recharge_estimates.soil.snow.melt_start`
@@ -23561,7 +23717,7 @@ Workflow selector configuration.
 
 `# mode = ‹"simulation" | "calibration" | "overview"›` : What `hmp run` does with the file.
 **Path**: `workflow.mode`
-**More**: Unset, it follows from the sections: [calibration] calibrates, [overview] without [simulation] draws the overview, anything else simulates.
+**More**: Every file that is run writes it, so no section chooses the workflow. A file written before 2.0.2 that leaves it out reads the mode its sections imply, with a warning: [calibration] calibrates, [overview] without [simulation] draws the overview, anything else simulates.
 **Values**:
 - `"simulation"` : Runs one forward simulation and writes its run directory.
 - `"calibration"` : Repeatedly proposes parameters, runs candidate simulations, and records the calibration history.
@@ -24602,6 +24758,7 @@ Release the index handle and the preprocessing files.
 | `to_toml` | method | Serialize this config to a TOML file filtered by *profile*. |
 | `model_config` | attribute | Signature only |
 | `model_refused_keys` | attribute | Keys this model no longer accepts, mapped to what to write instead. |
+| `model_switch_written` | attribute | Whether a written table of this model must write its `enabled` switch. |
 
 ** class PublishedLine(
 *,
@@ -24633,6 +24790,7 @@ error=None, )[source]**: One line of `published.jsonl`: where a copy went, or wh
 ** kind: PublishedKind**:
 ** model_config = {'arbitrary_types_allowed': True, 'extra': 'forbid', 'populate_by_name': True, 'ser_json_inf_nan': 'strings', 'str_strip_whitespace': True, 'validate_assignment': True, 'validate_default': True}**: Configuration for the model, should be a dictionary conforming to [ConfigDict][pydantic.config.ConfigDict].
 ** model_refused_keys = {}**: Keys this model no longer accepts, mapped to what to write instead. For a key that no step ever read, or that did the job of another key. No run can depend on it, so it is refused rather than accepted and ignored: the message names the key and the advice says which key does the job.
+** model_switch_written = False**: Whether a written table of this model must write its `enabled` switch. For a table that is always there, off by default, so `enabled` keeps a default. Once the file writes any key of it, it writes the switch too, and the table never switches a step on or off by itself.
 ** property pair: tuple[str, str][source]**: a delivered file, or a copy.
 **Type:**: Return what the line is the latest state of
 ** publication_sha256: str | None**:
@@ -25139,7 +25297,7 @@ Examples
 ** property name: str[source]**: Name of the session directory, `<case>[_vN]`.
 ** property phases: list[PhaseDescriptor][source]**: The phases of a staged search, by rank; empty for a single search.
 ** property sites: tuple[str, ...][source]**: The sites of the calibrated cases.
-** property status: Vocabulary object at 0x79c80d58da50>][source]**: running, completed, partial, aborted or failed.
+** property status: Vocabulary object at 0x7e6699bed120>][source]**: running, completed, partial, aborted or failed.
 **Type:**: Where the search stands
 ** property trials: DataFrame[source]**: Every trial of the session, one row per trial and case. The columns are `TRIAL_COLUMNS`, then one column per searched parameter, named as in `[calibration.parameters]`, with the value the trial tried, empty in a phase that did not search it. A parameter named like a column of `TRIAL_COLUMNS` stays in `parameters` alone.
 ** property windows: dict[str, PeriodWindow][source]**: The periods of the search whose best the session holds, by name.
@@ -25329,7 +25487,7 @@ Catching a parent class catches its subclasses. The command line maps each class
 | `HMPY.E208` | `DataCapabilityError` | `DataError` | 16 | The selected data source does not serve the requested option. | `data` | |
 | `HMPY.E209` | `DataProductError` | `DataError` | 16 | What a source returned does not satisfy what it declared. | `data` | |
 | `HMPY.E210` | `FrozenDataError` | `DataCacheError` | 16 | A frozen run asked the cache for something the lockfile does not pin. | `data`, `workflow` | |
-| `HMPY.E211` | `JobInputNotFoundError` | `DataError` | 10 | A file the job request names is not on disk. | `data`, `model` | |
+| `HMPY.E211` | `JobInputNotFoundError` | `DataError` | 10 | A file the job request names is not on disk. | `data`, `catchment` | |
 | `HMPY.E300` | `MeshError` | `HydroModPyError` | 1 | Mesh generation or consistency failure. | `workflow`, `solver`, `results`, `mesh` | |
 | `HMPY.E301` | `MeshGenerationError` | `MeshError` | 1 | Mesh generator (gmsh / FloPy helper) failed to produce a valid mesh. | `mesh` | |
 | `HMPY.E302` | `IncompatibleMeshError` | `MeshError` | 1 | Two meshes expected to be congruent are not. | `solver`, `results` | |
@@ -25434,7 +25592,7 @@ These classes are defined beside the code that raises them, one table per module
 
 | Code | Class | Parent | Exit code | Meaning | Raised in | Documented on |
 | --- | --- | --- | --- | --- | --- | --- |
-| `HMPY.E100`(inherited) | `GaugeConflictError` | `ConfigError` | 14 | A station key names another station than `[site] gauge`. | `core` | |
+| `HMPY.E100`(inherited) | `GaugeConflictError` | `ConfigError` | 14 | A station key names another station than `[site] gauge`. | `core`, `data` | |
 
 ### `hydromodpy.core.time.selection`
 
@@ -27082,12 +27240,12 @@ The keys below set the terms of the equations and the choice of the method and o
 
 `# value = ‹number or list of number›` : Boundary-condition value, scalar or one value per stress period.
 **Path**: `flow.bc.<name>.value`
-**More**: On a head boundary it is the head in metres; left out with no forcing, the table only activates the boundary and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
+**More**: On a head boundary it is the head in metres; left out with no forcing, the boundary is kept and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
 **Accepted**: number or list of number
 
 `# value = ‹number or list of number›` : Boundary-condition value, scalar or one value per stress period.
 **Path**: `flow.bc.<name>.value`
-**More**: On a head boundary it is the head in metres; left out with no forcing, the table only activates the boundary and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
+**More**: On a head boundary it is the head in metres; left out with no forcing, the boundary is kept and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
 **Accepted**: number or list of number
 
 `# support_label = ‹string›` : Name of a labelled group of cells or edges of a Gmsh mesh.
@@ -27976,16 +28134,16 @@ HydroModPy stores the terms as `recharge`, `evapotranspiration`, `drain`, `drain
 
 [flow.bc.<name>]
 
-`# enabled = true` : Whether the run builds this boundary.
+`enabled = ‹true | false›` : Whether the run builds this boundary: true builds it, false keeps the table and builds nothing from it. required
 **Path**: `flow.bc.<name>.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
+**More**: Required, so a table never switches itself on.
 **Accepted**: true | false
 
 [flow.sinks_sources.recharge]
 
-`# enabled = true` : Whether the model receives this recharge.
+`enabled = ‹true | false›` : Whether the model receives this recharge: true builds it, false keeps the table and builds nothing from it. required
 **Path**: `flow.sinks_sources.recharge.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
+**More**: Required, so a table never switches itself on.
 **Accepted**: true | false
 
 [solver]
@@ -28127,7 +28285,7 @@ Fig. 57 The four rows of the table as curves, from `hk_fallback_drain_conductanc
 
 `# value = ‹number or list of number›` : Boundary-condition value, scalar or one value per stress period.
 **Path**: `flow.bc.<name>.value`
-**More**: On a head boundary it is the head in metres; left out with no forcing, the table only activates the boundary and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
+**More**: On a head boundary it is the head in metres; left out with no forcing, the boundary is kept and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
 **Accepted**: number or list of number
 
 [solver]
@@ -28285,14 +28443,14 @@ In the code: `assemble_constant_head_stress_period_data`.
 
 [flow.bc.<name>]
 
-`# enabled = true` : Whether the run builds this boundary.
+`enabled = ‹true | false›` : Whether the run builds this boundary: true builds it, false keeps the table and builds nothing from it. required
 **Path**: `flow.bc.<name>.enabled`
-**More**: Declaring it is what activates it. false keeps the table and builds nothing from it.
+**More**: Required, so a table never switches itself on.
 **Accepted**: true | false
 
 `# value = ‹number or list of number›` : Boundary-condition value, scalar or one value per stress period.
 **Path**: `flow.bc.<name>.value`
-**More**: On a head boundary it is the head in metres; left out with no forcing, the table only activates the boundary and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
+**More**: On a head boundary it is the head in metres; left out with no forcing, the boundary is kept and no constant head is built. On a drainage boundary it is a conductance in m2/s, and it may be left out: the run then derives it from the conductivity, C = K * cell_area / solver.drain_bed_thickness_m, which keeps the drain proportional to K and makes K/R the quantity a network calibration searches. A zero or negative number selects that same derivation, so it does NOT mean a closed boundary; write a positive conductance to impose one.
 **Accepted**: number or list of number
 
 `# support_label = ‹string›` : Name of a labelled group of cells or edges of a Gmsh mesh.
@@ -28555,6 +28713,7 @@ Both use the step \(\epsilon\) of 1 mm off a channel. The flood and the receiver
 
 `# enabled = false` : Enable DEM-based river-network extraction from flow accumulation during geographic preprocessing.
 **Path**: `geographic.river_network.enabled`
+**More**: Written whenever the table writes another key, so the table never switches the step by itself.
 **Accepted**: true | false
 
 [calibration.outputs.<name>.model]
@@ -28898,6 +29057,7 @@ In the code: `build_drainage_mover_records`.
 
 `# enabled = false` : Enable DEM-based river-network extraction from flow accumulation during geographic preprocessing.
 **Path**: `geographic.river_network.enabled`
+**More**: Written whenever the table writes another key, so the table never switches the step by itself.
 **Accepted**: true | false
 
 [flow.sinks_sources.sfr.<name>]
@@ -29315,7 +29475,7 @@ simulation.time.step_value
   day').
   form       integer or number or string
   default    "1 month"
-  current    "1 month"   set by project.toml:38
+  current    "1 month"   set by project.toml:39
 ```
 
 `flow.sinks_sources.recharge.first_clim in 04_streamflow_intermittence_in_transient/project.toml`
@@ -29327,7 +29487,7 @@ flow.sinks_sources.recharge.first_clim
   form       string or number
   default    "mean"
   profile    dev
-  current    "first"   set by project.toml:126
+  current    "first"   set by project.toml:129
 ```
 
 ## Checked by
@@ -29336,7 +29496,7 @@ The tests that import the code of this page. The box is generated: a new test ap
 
 Checked by
 
-128 test files import `hydromodpy.model.forcing`, `hydromodpy.model.forcing.etp_computed`, `hydromodpy.model.forcing.recharge_scenario`, `hydromodpy.model.soil.etp`, `hydromodpy.model.forcing.steady_periods`, `hydromodpy.model.forcing.time_forcing`, `hydromodpy.model.boundaries`, `hydromodpy.core.time`, `hydromodpy.core.time.coverage`, `hydromodpy.solver.modflow6.builders.recharge`. Their names say what they check.
+130 test files import `hydromodpy.model.forcing`, `hydromodpy.model.forcing.etp_computed`, `hydromodpy.model.forcing.recharge_scenario`, `hydromodpy.model.soil.etp`, `hydromodpy.model.forcing.steady_periods`, `hydromodpy.model.forcing.time_forcing`, `hydromodpy.model.boundaries`, `hydromodpy.core.time`, `hydromodpy.core.time.coverage`, `hydromodpy.solver.modflow6.builders.recharge`. Their names say what they check.
 
 validation: 1
 - A routed impulse matches the exponential reservoir.
@@ -29354,7 +29514,7 @@ integration: 8
 ports: 1
 - Solver.
 
-unit: 118
+unit: 120
 - Config. calibration
 - Metrics composite. calibration
 - Parameter resolution. calibration
@@ -29415,6 +29575,7 @@ unit: 118
 - Synthetic hydrology forcing. model/forcing
 - Time alignment. model/forcing
 - Validation. model/forcing
+- Volume closure. model/forcing
 - Forcing validation. model/sinks_sources
 - Etp. model/soil
 - Flow. model
@@ -29469,6 +29630,7 @@ unit: 118
 - Flow to modflow adapter. solver/modflow_nwt
 - First clim. solver
 - Modflow6 time units. solver
+- Facts. workflow/steps/prepare_solver
 - Forcings. workflow/steps/prepare_solver
 - Model. workflow/steps/prepare_solver
 - Data. workflow/steps
@@ -29588,7 +29750,7 @@ flow.param.K.field.value
   default    not set
   calibrate  log, sampling log_uniform
   only if    kind = "homogeneous"
-  current    5e-05   set by project.toml:107
+  current    5e-05   set by project.toml:108
 ```
 
 `flow.param.Sy.field.value in 04_streamflow_intermittence_in_transient/project.toml`
@@ -29601,7 +29763,7 @@ flow.param.Sy.field.value
   default    not set
   calibrate  log, sampling log_uniform
   only if    kind = "homogeneous"
-  current    0.05   set by project.toml:112
+  current    0.05   set by project.toml:113
 ```
 
 `flow.param.Ss.field.value in 04_streamflow_intermittence_in_transient/project.toml`
@@ -29614,7 +29776,7 @@ flow.param.Ss.field.value
   default    not set
   calibrate  log, sampling log_uniform
   only if    kind = "homogeneous"
-  current    1e-05   set by project.toml:117
+  current    1e-05   set by project.toml:118
 ```
 
 A depth factor. A property can carry a `field_vertical_profile`. The value of layer \(j\) in a column is the value of the field times \(f(d_j)\), where \(d_j\) is the depth of the middle of the layer below \(z_\mathrm{top}\). The key `depth_at` moves that point to the top or the base of the layer, or takes the ground for the first layer and the base for the others (`surface_then_base`). A thick layer reads one value, so the choice moves its K. For `kind = "exponential"`:
@@ -29713,7 +29875,7 @@ flow.flow_regime
   default    "transient"
   value      "steady"  Solves one equilibrium state, with no storage term: one stress period over the whole [simulation.time] window, whatever its step_value says, with the forcings averaged over the window.
   value      "transient"  Solves the heads through time; it starts from the state [flow.ic] gives.
-  current    "transient"   set by project.toml:99
+  current    "transient"   set by project.toml:100
 ```
 
 In the code: `sto_period_settings`.
@@ -29805,7 +29967,7 @@ The stress terms \(\Phi_{n,p}\) of the balance come from packages. Each one has 
 | Wells | `WEL` | How water leaves the aquifer |
 | Stream reaches, lakes, flow barriers, water transfers | `SFR`, `LAK`, `HFB`, `MVR` | How water leaves the aquifer |
 
-Recharge and injection are positive when water enters the aquifer, and a well with a negative rate pumps. Where no boundary is activated, the edge of the domain carries no flow. A boundary or a sink is active when its table is declared, under `flow.bc.<name>` or `[flow.sinks_sources]`, and `enabled = false` keeps the table and switches it off.
+Recharge and injection are positive when water enters the aquifer, and a well with a negative rate pumps. Where no boundary is activated, the edge of the domain carries no flow. A boundary or a sink is active when its table, under `flow.bc.<name>` or `[flow.sinks_sources]`, says `enabled = true`, and `enabled = false` keeps the table and switches it off.
 
 ## Limits
 
@@ -30104,12 +30266,13 @@ The tests that import the code of this page. The box is generated: a new test ap
 
 Checked by
 
-169 test files import `hydromodpy.model.flow`, `hydromodpy.model.model`, `hydromodpy.model.flow_config`, `hydromodpy.model.domain`, `hydromodpy.model.properties.field_param`, `hydromodpy.model.properties.property_table`, `hydromodpy.solver.modflow_grid`, `hydromodpy.model.initial.state`, `hydromodpy.model.initial.heads`, `hydromodpy.model.initial_config`, `hydromodpy.solver.modflow6.build`, `hydromodpy.solver.modflow_nwt.nwt`. Their names say what they check.
+170 test files import `hydromodpy.model.flow`, `hydromodpy.model.model`, `hydromodpy.model.flow_config`, `hydromodpy.model.domain`, `hydromodpy.model.properties.field_param`, `hydromodpy.model.properties.property_table`, `hydromodpy.solver.modflow_grid`, `hydromodpy.model.initial.state`, `hydromodpy.model.initial.heads`, `hydromodpy.model.initial_config`, `hydromodpy.solver.modflow6.build`, `hydromodpy.solver.modflow_nwt.nwt`. Their names say what they check.
 
 validation: 1
 - Stress period substepping.
 
-integration: 10
+integration: 11
+- Catchment worker. catchment
 - Worker. domain
 - A lake over a pinched layer solves in modflow6. solver
 - A pinched layer solves in modflow6. solver
@@ -30135,6 +30298,7 @@ unit: 157
 - Runners prepared model. calibration
 - Runners trial. calibration
 - Targets. calibration
+- Job inputs. catchment/algorithms
 - Channel tree. catchment/drainage
 - Pipeline. catchment/preprocess
 - Config refusals. config
@@ -30155,7 +30319,6 @@ unit: 157
 - Domain. model/domain
 - Domain config. model/domain
 - Geometry. model/domain
-- Job inputs. model/domain
 - Lake bed abacus. model/domain
 - Lake bed regrid. model/domain
 - Layering. model/domain
@@ -31634,25 +31797,27 @@ Lines generated from the models, as in the reference. Open one for its card.
 ```
 1# not checked: the section alone, without the data it reads
 2[recharge_estimates]
-3methods = "all"
-4
-5[recharge_estimates.eckhardt]
-6bfi_max = 0.80
-7
-8[recharge_estimates.wtf]
-9specific_yield = 0.05
+3enabled = true
+4methods = "all"
+5
+6[recharge_estimates.eckhardt]
+7bfi_max = 0.80
+8
+9[recharge_estimates.wtf]
+10specific_yield = 0.05
 ```
 
 ## Checked by
 
 Checked by
 
-3 test files import `hydromodpy.model.forcing.recharge_estimates`, `hydromodpy.model.forcing.recharge_estimates_run`, `hydromodpy.model.forcing.recharge_estimates_config`, `hydromodpy.model.forcing.recharge_computed`. Their names say what they check.
+4 test files import `hydromodpy.model.forcing.recharge_estimates`, `hydromodpy.model.forcing.recharge_estimates_run`, `hydromodpy.model.forcing.recharge_estimates_config`, `hydromodpy.model.forcing.recharge_computed`. Their names say what they check.
 
-unit: 3
+unit: 4
 - Cross checks. config
 - Recharge computed. model/forcing
 - Recharge estimates. model/forcing
+- Volume closure. model/forcing
 
 ## In the code
 
@@ -31922,7 +32087,7 @@ Each row is one theory page: the modules that compute it, the unit tests of thos
 - Sfr network.
 - Sfr period.
  | - | - |
-| Rain and evaporation: the forcing | `hydromodpy.model.forcing` `hydromodpy.model.forcing.etp_computed` `hydromodpy.model.forcing.recharge_scenario` `hydromodpy.model.soil.etp` `hydromodpy.model.forcing.steady_periods` `hydromodpy.model.forcing.time_forcing` `hydromodpy.model.boundaries` `hydromodpy.core.time` `hydromodpy.core.time.coverage` `hydromodpy.solver.modflow6.builders.recharge` | 118
+| Rain and evaporation: the forcing | `hydromodpy.model.forcing` `hydromodpy.model.forcing.etp_computed` `hydromodpy.model.forcing.recharge_scenario` `hydromodpy.model.soil.etp` `hydromodpy.model.forcing.steady_periods` `hydromodpy.model.forcing.time_forcing` `hydromodpy.model.boundaries` `hydromodpy.core.time` `hydromodpy.core.time.coverage` `hydromodpy.solver.modflow6.builders.recharge` | 120
 - Config.
 - Metrics composite.
 - Parameter resolution.
@@ -31983,6 +32148,7 @@ Each row is one theory page: the modules that compute it, the unit tests of thos
 - Synthetic hydrology forcing.
 - Time alignment.
 - Validation.
+- Volume closure.
 - Forcing validation.
 - Etp.
 - Flow.
@@ -32037,6 +32203,7 @@ Each row is one theory page: the modules that compute it, the unit tests of thos
 - Flow to modflow adapter.
 - First clim.
 - Modflow6 time units.
+- Facts.
 - Forcings.
 - Model.
 - Data.
@@ -32055,6 +32222,7 @@ Each row is one theory page: the modules that compute it, the unit tests of thos
 - Runners prepared model.
 - Runners trial.
 - Targets.
+- Job inputs.
 - Channel tree.
 - Pipeline.
 - Config refusals.
@@ -32075,7 +32243,6 @@ Each row is one theory page: the modules that compute it, the unit tests of thos
 - Domain.
 - Domain config.
 - Geometry.
-- Job inputs.
 - Lake bed abacus.
 - Lake bed regrid.
 - Layering.
@@ -32286,10 +32453,11 @@ Each row is one theory page: the modules that compute it, the unit tests of thos
  | - | 1
 - Stress period substepping. (lu_boundary_step_1d)
  |
-| Recharge estimated from the data | `hydromodpy.model.forcing.recharge_estimates` `hydromodpy.model.forcing.recharge_estimates_run` `hydromodpy.model.forcing.recharge_estimates_config` `hydromodpy.model.forcing.recharge_computed` | 3
+| Recharge estimated from the data | `hydromodpy.model.forcing.recharge_estimates` `hydromodpy.model.forcing.recharge_estimates_run` `hydromodpy.model.forcing.recharge_estimates_config` `hydromodpy.model.forcing.recharge_computed` | 4
 - Cross checks.
 - Recharge computed.
 - Recharge estimates.
+- Volume closure.
  | - | - |
 | The daily soil reservoir | `hydromodpy.model.soil.kernel` `hydromodpy.model.soil.laws` `hydromodpy.model.forcing.soil_ru_budget` `hydromodpy.model.forcing.soil_budget` `hydromodpy.model.forcing.soil_columns` `hydromodpy.model.forcing.soil_config` `hydromodpy.model.forcing.soil_forcing` `hydromodpy.model.forcing.soil_grids` | 19
 - Parameter resolution.
@@ -32918,6 +33086,11 @@ The fields below are the ones that appear in the equations. Open a row for its c
 
 [flow.sinks_sources.recharge.soil.snow]
 
+`enabled = ‹true | false›` : Whether the snow pack melts the precipitation over the days. false keeps the table in the file and reads it as absent: all precipitation reaches the ground as rain the same day. required experimental
+**Path**: `flow.sinks_sources.recharge.soil.snow.enabled`
+**More**: Required, so the table never switches itself on.
+**Accepted**: true | false
+
 `# melt_start = 0.0` : Temperature at or below which nothing melts and all precipitation is snow, in degC. degC [-10, 10] experimental
 **Path**: `flow.sinks_sources.recharge.soil.snow.melt_start`
 **Accepted**: number
@@ -32946,17 +33119,20 @@ A soil section with every key and a curve number. Its keys link to their card. A
 
 ```
 1# not checked: the section alone, without the rain and the ETP it reads
-2[flow.sinks_sources.recharge.soil]
-3ru = "150 mm"
-4alpha = 0.45
-5kc = 1.0
-6impervious_fraction = 0.0
-7bypass_fraction = 0.0
-8transit_time = "3 days"
-9curve_number = 78
-10runoff_time = "1 day"
-11runoff_lag = "0.5 days"
-12spinup = "first_year"
+2[flow.sinks_sources.recharge]
+3enabled = true
+4
+5[flow.sinks_sources.recharge.soil]
+6ru = "150 mm"
+7alpha = 0.45
+8kc = 1.0
+9impervious_fraction = 0.0
+10bypass_fraction = 0.0
+11transit_time = "3 days"
+12curve_number = 78
+13runoff_time = "1 day"
+14runoff_lag = "0.5 days"
+15spinup = "first_year"
 ```
 
 ## Checked by
@@ -34198,7 +34374,7 @@ For every check the page gives the reference and its equations, the threshold wi
 
 The measures come from a results snapshot committed next to this page, `docs/source/theory/validation_results.json`. When the site is deployed, the results the nightly jobs uploaded for the branch, if any, replace older ones. Each case gives the date and commit of the run its numbers come from. “When the checks run” below lists the jobs, read from the workflow files, and the checks that no job runs.
 
-57 test files, 94 test functions, 38 benchmark cases. The results snapshot holds 342 test results from 6 runs (2026-10-13 to 2026-11-25): 342 pass.
+57 test files, 94 test functions, 38 benchmark cases. The results snapshot holds 342 test results from 6 runs (2026-10-13 to 2026-11-30): 342 pass.
 
 ## When the checks run
 
@@ -34331,7 +34507,7 @@ Last measurement
 | Azimuthal spread | 0.0436 m | < 0.088 m | 50% | 1.7% / 3.4% |
 | Minimum land freeboard | 1.96 m | >= 0.98 m | 50% | 76.4% / 38.2% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.51 to 2.63 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.51 to 2.63 m.
 
 Head profile, head
 referenceNWTMF6MF6 triangles
@@ -34414,7 +34590,7 @@ Last measurement
 | Head-profile max abs error | 0.000109 m | < 0.00022 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 0 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.04 to 2.05 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.04 to 2.05 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -34483,7 +34659,7 @@ Last measurement
 | Head-profile max abs error | 0.000109 m | < 0.00022 m | 49% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.94 to 5 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.94 to 5 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -34560,7 +34736,7 @@ Last measurement
 | Maximum positive clearance above topography | 0 m | < 1e-06 m | 0% | 0.0% / 0.0% |
 | Cross-row head spread | 1.95e-07 m | < 4e-07 m | 49% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.66 to 2.66 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.66 to 2.66 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -34632,7 +34808,7 @@ Last measurement
 | Head-profile max abs error | 6.32e-07 m | < 1.3e-06 m | 49% | 0.0% / 0.0% |
 | Cross-row head spread | 1.78e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.95 to 5 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.95 to 5 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -34698,7 +34874,7 @@ Last measurement
 | Head-profile max abs error | 0.000295 m | < 0.0006 m | 49% | 0.0% / 0.0% |
 | Cross-row head spread | 1.78e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 9.84 to 10 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 9.84 to 10 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -34763,7 +34939,7 @@ Last measurement
 | Head-profile max abs error | 0.000423 m | < 0.00085 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 1.78e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 9.82 to 10 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 9.82 to 10 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -34832,7 +35008,7 @@ Last measurement
 | Head-profile max abs error | 0.000489 m | < 0.00098 m | 50% | 0.0% / 0.1% |
 | Cross-row head spread | 0 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.13 to 1.17 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.13 to 1.17 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesBoussinesqBoussinesq default
@@ -34911,7 +35087,7 @@ Last measurement
 | Azimuthal spread | 0.0547 m | < 0.11 m | 50% | 1.9% / 3.8% |
 | Minimum land freeboard | 1.9 m | >= 0.95 m | 50% | 65.9% / 32.9% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.79 to 3.01 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.79 to 3.01 m.
 
 Head profile, head
 referenceNWTMF6MF6 triangles
@@ -34989,7 +35165,7 @@ Last measurement
 | Head-profile max abs error | 5.51e-05 m | < 0.00012 m | 46% | 0.0% / 0.0% |
 | Cross-row head spread | 5.84e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.56 to 1.57 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.56 to 1.57 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -35054,7 +35230,7 @@ Last measurement
 | Head-profile max abs error | 9.91e-05 m | < 0.0002 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 1.59e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.92 to 5 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.92 to 5 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -35118,7 +35294,7 @@ Last measurement
 | Head-profile max abs error | 9.91e-05 m | < 0.0002 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.95 m.
+Measured on 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.95 m.
 
 Head profile, head
 referencerunpetsc_complementaritypetsc_partition
@@ -35224,7 +35400,7 @@ Last measurement
 | Seepage mask and head are invariant in conductivity over recharge [modflow_nwt_scaled_down] pass | modflow_nwt_scaled_down water-table difference vs the reference scenario | 4.77e-07 m | < 1e-06 m | 48% | |
 | Seepage mask and head are invariant in conductivity over recharge [modflow_nwt_scaled_up] pass | modflow_nwt_scaled_up water-table difference vs the reference scenario | 4.77e-07 m | < 1e-06 m | 48% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.55 to 5.61 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.55 to 5.61 m.
 
 Water table, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq defaultboussinesq_local_scaled_downboussinesq_local_scaled_upboussinesq_scaled_downboussinesq_scaled_upmodflow6_irregular_tri_scaled_downmodflow6_irregular_tri_scaled_upmodflow6_scaled_downmodflow6_scaled_upmodflow6_voronoi_scaled_downmodflow6_voronoi_scaled_upmodflow_nwt_scaled_downmodflow_nwt_scaled_up
@@ -35305,7 +35481,7 @@ Last measurement
 | Head-profile max abs error | 0.000146 m | < 0.0003 m | 49% | 0.0% / 0.0% |
 | Cross-row head spread | 9.44e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.18 to 1.24 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.18 to 1.24 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesBoussinesqBoussinesq default
@@ -35364,7 +35540,7 @@ Last measurement
 | modflow6_no_newton pass | Distance of the observed order from 2 | 0.051 | < 0.2 | 25% | |
 | modflow6_voronoi_no_newton pass | Distance of the observed order from 2 | 0.0741 | < 0.2 | 37% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log).
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log).
 
 Head RMSE against the cell size, head rmse, log scales
 reference of each runNWTMF6MF6 Voronoi
@@ -35592,7 +35768,7 @@ Last measurement
 | Head-profile max abs error | 4.3e-06 m | < 8.6e-06 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 0.397 to 0.4 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 0.397 to 0.4 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesq
@@ -35658,7 +35834,7 @@ Last measurement
 | Head-profile max abs error | 1.25e-05 m | < 2.6e-05 m | 48% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.99 to 2 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.99 to 2 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesq
@@ -35797,7 +35973,7 @@ Last measurement
 | Maximum positive clearance above topography | 0 m | < 1e-06 m | 0% | 0.0% / 0.0% |
 | Cross-row head spread | 7.99e-09 m | < 1e-07 m | 8% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the travel of the reference front, 30 to 40 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the travel of the reference front, 30 to 40 m.
 
 Seepage front position, front position
 referenceNWTMF6
@@ -35888,7 +36064,7 @@ Last measurement
 | Cross-row head spread | 3.33e-16 m | < 1e-06 m | 0% | |
 | Maximum positive discharge increment | 0 m3/s | < 1e-12 m3/s | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the initial discharge of the reference, 1.24e-05 to 1.42e-05 m3/s.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the initial discharge of the reference, 1.24e-05 to 1.42e-05 m3/s.
 
 Discharge at the outlet, discharge
 reference of each runNWTMF6
@@ -36000,7 +36176,7 @@ Last measurement
 | Cross-row head spread | 4.46e-14 m | < 1e-06 m | 0% | |
 | Maximum positive discharge increment | 0 m3/s | < 1e-12 m3/s | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the initial discharge of the reference, 0.000166 to 0.000169 m3/s.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the initial discharge of the reference, 0.000166 to 0.000169 m3/s.
 
 Discharge at the outlet, discharge
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -36150,7 +36326,7 @@ Last measurement
 | Final transect RMSE | 0.00202 m | < 0.0041 m | 49% | 0.3% / 0.5% |
 | Final map max abs error | 0.0045 m | < 0.009 m | 50% | 0.6% / 1.2% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.752 to 0.752 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.752 to 0.752 m.
 
 Head profile at the last output time, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -36238,7 +36414,7 @@ Last measurement
 | Final-time max abs error | 0.00766 m | < 0.016 m | 48% | 0.9% / 1.8% |
 | Azimuthal spread | 0.00217 m | < 0.0044 m | 49% | 0.2% / 0.5% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.854 to 0.871 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.854 to 0.871 m.
 
 Drawdown at 59 m from the well, drawdown
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesq defaultrun
@@ -36332,7 +36508,7 @@ Last measurement
 | Decay length relative error | 0.0592 | < 0.12 | 49% | |
 | Lag length relative error | 0.0715 | < 0.143 | 50% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.46 to 0.5 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.46 to 0.5 m.
 
 Head profile at the last output time, head
 reference of each runNWTMF6BoussinesqBoussinesq default
@@ -36569,7 +36745,7 @@ Last measurement
 | Cross-row head spread | 0 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 | Final-profile RMSE | 0.000635 m | < 0.0013 m | 49% | 0.5% / 0.9% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.0137 to 0.3 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.0137 to 0.3 m.
 
 Head profile at the last output time, head
 reference of each runmodflow_nwt-boundary_piecewisemodflow6-boundary_piecewisemodflow6_irregular_tri-boundary_piecewiseboussinesq-boundary_piecewiseboussinesq_local-boundary_piecewise
@@ -36791,7 +36967,7 @@ Last measurement
 | Drawdown final-time max abs error | 0.000969 m | < 0.002 m | 48% | 0.3% / 0.6% |
 | Well drawdown over saturated thickness | 0.0357 | < 0.05 | 71% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.308 to 0.323 m.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.308 to 0.323 m.
 
 Drawdown at 70 m from the well, drawdown
 referenceNWTMF6
@@ -36868,7 +37044,7 @@ Last measurement
 | The boussinesq driver takes the requested substeps [boussinesq_local] pass | RMSE with 1 step over RMSE with 10 steps | 9.68 | > 4.8 | 50% | |
 | The column stays semi infinite over the period pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log).
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log).
 
 Why these thresholds
 
@@ -37232,7 +37408,7 @@ Last measurement
 | modflow6_irregular_tri_xt3d_off pass, known gap | Head RMSE | 0.00573 m | < 0.0063 m | 91% | |
 | Head max abs error | 0.0119 m | < 0.0132 m | 91% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log).
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log).
 
 Head error in plan view, simulated minus reference, one scale for all panels; blank cells are sea or inactive.
 
@@ -37287,7 +37463,7 @@ Last measurement
 | Single cell pumping activates lower obstacle pass | no metric recorded; the asserts of the test decide |
 | Steep sloping hillslope zero recharge dries then rewets pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log).
+Measured on 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation PETSc, Solver / PETSc smoke Linux. Jobs.
 
@@ -37322,7 +37498,7 @@ Last measurement
 | petsc_complementarity_strong pass | no metric recorded; the asserts of the test decide |
 | petsc_partition pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log).
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. `petsc`, `petsc_partition`: runs in Nightly / validation PETSc, Solver / PETSc smoke Linux. `boussinesq_local`: runs in Nightly / validation no PETSc, Solver / PETSc smoke Linux. Jobs.
 
@@ -37904,7 +38080,7 @@ Last measurement
 | Relative distance of K_middle to the truth | 0 | <= 1e-12 | 0% | |
 | Relative distance of K_east to the truth | 0 | <= 1e-12 | 0% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-04, commit `55842c4b6` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log).
+Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-04, commit `55842c4b6` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log).
 
 NWT. Points evaluated by random_search_seed017, random_search_seed029, optuna, cma_es, scipy_nelder_mead: objective against each parameter; the truth is marked and the best point of each method is ringed.
 
@@ -38034,7 +38210,7 @@ Last measurement
 | scipy_nelder_mead: evaluations used | 30 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 9.2e-06 | <= 2.5e-05 | 37% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log).
+Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log).
 
 NWT. Points evaluated by grid, random_search, optuna, cma_es, scipy_nelder_mead: objective against the parameter; the truth is marked and the best point of each method is ringed.
 
@@ -38382,7 +38558,7 @@ Last measurement
 | da_mh_gp: closest sample, distance of Sy_global to the truth | 0.0291 | - | - | |
 | methods reaching their success target, among random_search, optuna, gp_mapping, da_mh_gp | 1 | > 0 | 75% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log).
+Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log).
 
 NWT. Points evaluated by random_search, optuna, cma_es, scipy_nelder_mead, gp_mapping, da_mh_gp: the two parameters, colored by objective; the truth is marked and the best point of each method is ringed.
 
@@ -38570,7 +38746,7 @@ Last measurement
 | Relative distance of K_global to the truth | 0 | <= 1e-12 | 0% | |
 | Relative distance of Sy_global to the truth | 0 | <= 1e-12 | 0% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-04, commit `55842c4b6` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-25, commit `d20e5ee88`, version 2.0.1, the nightly CI job (job log).
+Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-04, commit `55842c4b6` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-30, commit `af2748bb3`, version 2.0.1, the nightly CI job (job log).
 
 NWT. Points evaluated by random_search, optuna, cma_es, scipy_nelder_mead, gp_mapping, da_mh_gp: the two parameters, colored by objective; the truth is marked and the best point of each method is ringed.
 
@@ -38802,11 +38978,20 @@ The keys added, removed or changed in the TOML file between two versions are lis
 
 ### Added
 
+- The `catchment-delineate@1` process cuts a catchment out of a DEM for an outside tool, with no project and no groundwater model. A job directory gives `dem`, `x_outlet`, `y_outlet` (in the CRS of the DEM) and `snap_dist` in whole metres, and the job seals `watershed.gpkg` (one polygon in one layer), `watershed.tif` (the mask on the grid of the DEM), `outlet.gpkg` (the outlet after the snap) and `catchment.json` (area, outlet, DEM digest, conditioning and engine). It conditions by `fill` and snaps by `window`, the defaults of `[geographic]`, so it cuts the catchment a run with those defaults cuts on the same DEM, and `domain-build` takes its polygon as a mask with no `mask_layer`. Its description is `hydromodpy/schema/processes/catchment-delineate@1.json`. No `hmp` command runs it yet.
 - `hmp run` on a `[sites]` project shows the launch while it runs. On a terminal it draws a bar over the cases with the time left, and one line per running case with the step it is on and, while MODFLOW solves, its stress periods. Without a terminal it prints one line per finished case with the counts and the time left. Each case writes its progress events to `jobs/<stamp>-local/progress/` while it runs.
 - `method = "lhs_zoom"` calibrates one parameter with Latin hypercubes in turn, `method_options = { levels = [24, 16] }`. Level 1 covers the bounds of the phase. Each next level covers the range of the trials whose cost stays within the margin of the phase of the best one, widened to the solved trial on each side and by at least one stratum, so a flat bottom such as `Sy` is found with its width. The budget is the sum of the levels (`max_trials = "auto"` counts it), a second parameter is refused by `hmp check`, and the report lists the box of each level under `zoom`. Write the margin as `cost_margin` in the phase.
+- A file source of station chronicles that writes no `path` reads the folder of its variable in the workspace, `data/<variable>/`. `[[data.hydrometry.sources]]` with `source = "file"` alone reads `data/hydrometry/`, where `path = "workspace:."` had to be written. A sub-folder still takes `path = "workspace:rea"`.
+- A `[sites]` project can read the chronicles of every catchment from one folder written once in `project.toml`, such as `path = "workspace:rea"` in `[[data.recharge.sources]]`. Each case reads the chronicle of its own station there, named `recharge_custom_<code>_<start>_<end>_<step>.csv`, so the per-site overlays that only named a file are no longer needed. `map.complete = "data.hydrography"` can also be written once. `[data.recharge] station` and `[data.runoff] station` name the code of that chronicle when it is not `[site] gauge`, and a column of the site table can fill it, as `"data.recharge.station" = "code_rea"` in `[sites.bind]`.
+- `[data.volume_closure]` multiplies the loaded recharge and runoff by one factor F, so their mean matches the gauged discharge, as Abherve (2022, eq. 12) does. It turns on only with `factor` written. `factor = "gauge"`, alone or with `window = { start = "2010-01-01", end = "2020-12-31" }`, computes F against the single station of `[data.hydrometry]` on the days of the window (the simulation window by default) and needs a year of days at least. `factor = 1.12` writes F by hand, with no gauge and no window. A section without `factor` is refused. The run prints one warning with F and how it was set, because PBIAS and KGE beta scored on that window are then no longer independent. `checks.volume_closure` in the manifest, the columns `volume_closure_factor` and `volume_closure_source` of the run table and a line of the run README say whether F was computed or written. The section is refused beside `[flow.sinks_sources.recharge.soil]`, a `recharge.factor` other than 1, a `[data.recharge]` formula, and a calibration of `recharge.factor`.
 
 ### Changed
 
+- Among the chronicles of one station with the same dates in a folder, the one with the finest step is read, its step read in its first dates. A daily and a monthly chronicle of the same dates were refused.
+- A folder that holds several chronicles of one station reads the one whose dates, in its name, cover the run, and among several that cover it the one whose dates are exactly those of the run. It refused every folder with two chronicles of a station. A tie, or no chronicle that covers the run, is still refused with the names of the files.
+- A table that switches a process says so with `enabled = true` or `enabled = false`, and writing the table no longer switches it on. The key is required in `[flow.bc.<id>]`, `[flow.sinks_sources.recharge]`, `[flow.sinks_sources.etp]`, each well, lake, stream network and flow barrier, and the `cutoff_wall` of a lake. The steps of `[geographic]` that are off by default, `river_network`, `enforce_lakes`, `crossings` and `bed_regularization`, write it as soon as their table writes another key. A file written before reads with the meaning it had, on for a boundary and off for a geographic step, with one warning per table that names the line to write. `hmp doctor --fix-config` writes it in the first file of the `base_config` chain that holds the table, and a sealed run replays without a warning. The register of changes gains a fourth shape of row, `key` with `old_value`, for a key that became required.
+- The tables that an empty form switched on write `enabled` too: `[flow.sinks_sources.recharge.soil.snow]`, `[flow.sinks_sources.lakes.<id>.bed_reconstruction]`, `[mesh.lake_refinement]`, `[calibration.outputs.<name>.model.extent]` and `[recharge_estimates]`. `enabled = false` keeps the table in the file and reads it as absent. `[mesh.lake_refinement]` refused the key until now, because the table alone was the switch. A file written before reads with `true` and a warning, as above.
+- Every file that is run writes `[workflow] mode`, `simulation`, `calibration` or `overview`, and no section chooses the workflow any more. A calibration file that inherits a project file writes its own mode. A file written before reads the mode its sections imply, with a warning that names the line to write, and `hmp doctor --fix-config` writes it in the file that is run. A file that takes from its base a mode its own sections contradict, such as a calibration file under a project that says `simulation`, runs that mode and is told so. The examples, the scaffold of `hmp workspace init` and the validation cases write their mode.
 - MODFLOW 6 runs with `FORT_BUFFERED=TRUE` in the environment of its process, so the Intel Fortran release binary buffers what it writes. On a Windows server a daily model of 28 545 cells went from 6.7 s to 0.38 s per simulated day alone, and from 11.5 s to 0.37 s eight at a time. The head and budget files are the same byte for byte. The observations of lakes and SFR reaches are now written in binary, `<model>.lak.obs.bin` and `<model>.sfr.obs.bin`, because the buffer garbles the CSV MODFLOW 6 writes. A model that still writes an observation CSV runs without the buffer, and a `FORT_BUFFERED` the user set is kept.
 - The prepare phase of a `[sites]` launch runs once for the cases whose files differ only by their name and the values `[sites.design]` draws. A plan of 300 points on one catchment is prepared once instead of 300 times, which took 6 hours on that server. The other cases share its outcome, journaled as a `prepare_end` that names it in `like`.
 - A recharge period with the same rate on every cell is one `CONSTANT` line of the MODFLOW 6 input. A daily run of 34 years no longer writes 12 418 binary files and 2.7 GB of recharge per run.
@@ -38815,11 +39000,13 @@ The keys added, removed or changed in the TOML file between two versions are lis
 
 ### Fixed
 
+- A forcing record of one value per calendar month or year holds each value over its own month or year, wherever it is stamped in it. Stamped on the last day of each month, each value was held over the next month under daily stress periods, and the first month was refused as not covered. The last value of a monthly record now covers its whole month, where its last day was refused.
 - The `cost_profile` interval of a calibrated value says it reaches a bound of its range when no solved trial lies beyond that end. This holds for a search drawn over the whole box (`lhs`, `lhs_zoom`, `random_search`, `scipy_de`). It said so only for a trial exactly on the bound, which such a design never has, so a band running to a bound was reported as closed. A local search keeps the old rule.
 - A `[sites]` project with one site accepts a site key written in the project file itself, such as the path of a station folder, so a plan on one catchment needs no `site_overrides/` file. With several sites the key is still refused, since every catchment would read the same value.
 
 ### Numbers
 
+- A forcing record of one value per calendar month or year was read as the rate from its date to the next date. Stamped on the last day of each month, as an export of monthly means often is, each value was held over the next month under shorter stress periods: under daily periods, the January value fed February and the days of the first month were refused as not covered. The last value also stood for the median spacing of the dates, 29.5 days for a monthly record, so the 31st day of its month was not covered. Each value of a calendar record now holds its own month or year, wherever it is stamped in it. A daily record, and a monthly record stamped on the first day under monthly periods, do not change. Release 2.0.1 carries the bug too, and is not listed because this tree still reads as 2.0.1.
 - A recharge or soil ETP period with the same rate on every cell, such as the recharge of one station spread over the catchment, is written to MODFLOW 6 as one CONSTANT line with 16 significant digits. A chronicle of 64 periods or more wrote it in one binary file per period, read at full precision, so its rates move by at most 2 units in the last place: 4.4e-16 in relative terms, on 3 288 of 12 418 daily rates. A daily run of 34 years on 28 545 cells writes 2.4 MB of input in 25 s instead of 2.7 GB in 84 s. A shorter chronicle and a rate that varies over the cells do not change.
 - The observations of the LAK and SFR packages of MODFLOW 6 are written in binary and read at the double precision of the solver. They were written as CSV text with 10 significant digits, so a lake stage, a lake flow or a reach flow moves by at most 5e-10 in relative terms. The files are lake.lak.obs.bin and model.sfr.obs.bin instead of .csv. The CSV form came out garbled once MODFLOW runs with FORT_BUFFERED.
 

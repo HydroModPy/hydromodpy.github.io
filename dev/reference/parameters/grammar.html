@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="HydroModPy" />
 <meta name="description" content="One TOML file describes a run. Its sections are listed in TOML parameters; this page gives the rules they all share: tables, inheritance, quantities, dates, paths, free keys and profiles. The rules..." />
 
-    <meta property="article:modified_time" content="2026-11-19T22:08:56+01:00" />
+    <meta property="article:modified_time" content="2026-12-01T11:07:00+01:00" />
     <title>The grammar of a HydroModPy file &#8212; HydroModPy 2.0.1</title>
   
   
@@ -81,7 +81,7 @@
         href="../../_static/fonts/inter-latin-wght.woff2"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0" />
-    <meta name="docbuild:last-update" content="2026-11-19"/>
+    <meta name="docbuild:last-update" content="2026-12-01"/>
   </head>
   <body data-default-mode="auto">
   
@@ -484,6 +484,7 @@
 <li class="toctree-l3"><a class="reference internal" href="data/impervious.html"><code class="docutils literal notranslate"><span class="pre">[data.impervious]</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="data/infiltration_ratio.html"><code class="docutils literal notranslate"><span class="pre">[data.infiltration_ratio]</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="data/curve_number.html"><code class="docutils literal notranslate"><span class="pre">[data.curve_number]</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="data/volume_closure.html"><code class="docutils literal notranslate"><span class="pre">[data.volume_closure]</span></code></a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="flow/index.html"><code class="docutils literal notranslate"><span class="pre">[flow]</span></code></a><details><summary aria-label="Show or hide the pages under [flow]"><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -700,13 +701,14 @@ stages of a calibration and its objective blocks.</p>
 <code class="docutils literal notranslate"><span class="pre">Unknown</span> <span class="pre">top-level</span> <span class="pre">TOML</span> <span class="pre">section(s):</span> <span class="pre">flows</span></code>.</p></li>
 <li><p>A key that the table does not know is refused, and the message names the table:
 <code class="docutils literal notranslate"><span class="pre">Unknown</span> <span class="pre">TOML</span> <span class="pre">key(s)</span> <span class="pre">in</span> <span class="pre">[flow]:</span> <span class="pre">flow_regme</span></code>.</p></li>
-<li><p>Two things are required in every file: a <code class="docutils literal notranslate"><span class="pre">[site]</span></code> with <a class="hmp-toml-ref reference external" href="site.html#p-site-name" title="Name of the catchment: letters, digits and underscores, case kept."><code class="docutils literal notranslate"><span class="pre">site.name</span></code></a> when the file
-models a real catchment, and <code class="docutils literal notranslate"><span class="pre">[geographic]</span></code>. In its standard mode, <code class="docutils literal notranslate"><span class="pre">[geographic]</span></code> needs
+<li><p>Three things are required in every file: <a class="hmp-toml-ref reference external" href="workflow.html#p-workflow-mode" title="What `hmp run` does with the file."><code class="docutils literal notranslate"><span class="pre">workflow.mode</span></code></a>, which says what
+<code class="docutils literal notranslate"><span class="pre">hmp</span> <span class="pre">run</span></code> does, a <code class="docutils literal notranslate"><span class="pre">[site]</span></code> with <a class="hmp-toml-ref reference external" href="site.html#p-site-name" title="Name of the catchment: letters, digits and underscores, case kept."><code class="docutils literal notranslate"><span class="pre">site.name</span></code></a> when the file models a real catchment,
+and <code class="docutils literal notranslate"><span class="pre">[geographic]</span></code>. In its standard mode, <code class="docutils literal notranslate"><span class="pre">[geographic]</span></code> needs
 <code class="docutils literal notranslate"><span class="pre">[geographic.catchment]</span></code> with <a class="hmp-toml-ref reference external" href="geographic.html#p-geographic-catchment-kind" title="Catchment defined by the DEM raster extent."><code class="docutils literal notranslate"><span class="pre">geographic.catchment.kind</span></code></a>, and
 <code class="docutils literal notranslate"><span class="pre">kind</span> <span class="pre">=</span> <span class="pre">&quot;dem&quot;</span></code> needs a DEM declared in <a class="hmp-toml-ref reference external" href="data/dem.html#p-data-dem-sources" title="At least one DEM data source."><code class="docutils literal notranslate"><span class="pre">data.dem.sources</span></code></a>. With these keys,
-<code class="docutils literal notranslate"><span class="pre">hmp</span> <span class="pre">check</span></code> accepts the file. <code class="docutils literal notranslate"><span class="pre">[workflow]</span></code> can be left out: the sections of the file
-say what it does. A file never writes the project root: it is the folder that holds
-<code class="docutils literal notranslate"><span class="pre">project.toml</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">hmp</span> <span class="pre">check</span></code> accepts the file. A file written before 2.0.2 that leaves out the mode runs
+the one its sections imply, with a warning. A file never writes the project root: it is
+the folder that holds <code class="docutils literal notranslate"><span class="pre">project.toml</span></code>.</p></li>
 </ul>
 </section>
 <section id="base-config">
@@ -1158,20 +1160,28 @@ the file as a tree.</p>
 </section>
 <section id="one-rule-switches-a-boundary-on">
 <h2>One rule switches a boundary on<a class="headerlink" href="#one-rule-switches-a-boundary-on" title="Link to this heading">#</a></h2>
-<p>A boundary, a sink or a source is active when its table is declared, and <code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">false</span></code>
-keeps the table and switches it off. There is no list of what is active. An empty table is
-enough when nothing is left to say:</p>
+<p>A boundary, a sink or a source is active when its table says <code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">true</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">enabled</span> <span class="pre">=</span> <span class="pre">false</span></code> keeps the table and switches it off. The key is required, so a table never
+switches itself on by being written, and there is no list of what is active. A table with
+nothing else to say holds this one key:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[flow.bc.drainage]</span><span class="w">               </span><span class="c1"># drains at the top, conductance from K</span>
+<span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 
 <span class="k">[flow.sinks_sources.recharge]</span><span class="w">    </span><span class="c1"># the rate comes from [data.recharge]</span>
+<span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 
-<span class="k">[flow.bc.ocean]</span>
+<span class="k">[flow.bc.ocean]</span><span class="w">                  </span><span class="c1"># kept for later, builds nothing</span>
+<span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
 <span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span>
-<span class="n">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">                  </span><span class="c1"># kept for later, builds nothing</span>
 </pre></div>
 </div>
 <p>The tables are <a class="hmp-toml-ref reference external" href="flow/bc.html#p-flow-bc-name" title=""><code class="docutils literal notranslate"><span class="pre">flow.bc.&lt;name&gt;</span></code></a>, <code class="docutils literal notranslate"><span class="pre">[flow.sinks_sources.recharge]</span></code>, <code class="docutils literal notranslate"><span class="pre">[flow.sinks_sources.etp]</span></code>,
-and one table per entry of <code class="docutils literal notranslate"><span class="pre">wells</span></code>, <code class="docutils literal notranslate"><span class="pre">lakes</span></code>, <code class="docutils literal notranslate"><span class="pre">sfr</span></code> and <code class="docutils literal notranslate"><span class="pre">flow_barriers</span></code>.</p>
+one table per entry of <code class="docutils literal notranslate"><span class="pre">wells</span></code>, <code class="docutils literal notranslate"><span class="pre">lakes</span></code>, <code class="docutils literal notranslate"><span class="pre">sfr</span></code> and <code class="docutils literal notranslate"><span class="pre">flow_barriers</span></code>, and the <code class="docutils literal notranslate"><span class="pre">cutoff_wall</span></code> of a
+lake. The steps of <code class="docutils literal notranslate"><span class="pre">[geographic]</span></code> that are off by default, <code class="docutils literal notranslate"><span class="pre">river_network</span></code>, <code class="docutils literal notranslate"><span class="pre">enforce_lakes</span></code>,
+<code class="docutils literal notranslate"><span class="pre">crossings</span></code> and <code class="docutils literal notranslate"><span class="pre">bed_regularization</span></code>, write <code class="docutils literal notranslate"><span class="pre">enabled</span></code> as soon as their table writes another
+key. A file written before 2.0.2 that leaves the key out is read as it was meant then, on for a
+boundary and off for a geographic step, with a warning that names the line to write, and
+<code class="docutils literal notranslate"><span class="pre">hmp</span> <span class="pre">doctor</span> <span class="pre">--fix-config</span></code> writes it.</p>
 </section>
 <section id="profiles">
 <h2>Profiles<a class="headerlink" href="#profiles" title="Link to this heading">#</a></h2>
@@ -1281,7 +1291,7 @@ names a calibration can move, with their value, unit and path.</p>
     <div class="footer-items__center">
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on 2026-11-19.
+  Last updated on 2026-12-01.
 </p></div>
       
     </div>

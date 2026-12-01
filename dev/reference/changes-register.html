@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="HydroModPy" />
 <meta name="description" content="The register is the file hydromodpy/schema/changes.toml. One row says one change that a reader of an older run or an older file has to know about. The code reads the same rows that this page lists...." />
 
-    <meta property="article:modified_time" content="2026-11-25T16:46:17+01:00" />
+    <meta property="article:modified_time" content="2026-12-01T11:37:17+01:00" />
     <title>Register of changes &#8212; HydroModPy 2.0.1</title>
   
   
@@ -82,7 +82,7 @@
         href="../_static/fonts/inter-latin-wght.woff2"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0" />
-    <meta name="docbuild:last-update" content="2026-11-25"/>
+    <meta name="docbuild:last-update" content="2026-12-01"/>
   </head>
   <body data-default-mode="auto">
   
@@ -489,6 +489,7 @@
 <li class="toctree-l3"><a class="reference internal" href="parameters/data/impervious.html"><code class="docutils literal notranslate"><span class="pre">[data.impervious]</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="parameters/data/infiltration_ratio.html"><code class="docutils literal notranslate"><span class="pre">[data.infiltration_ratio]</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="parameters/data/curve_number.html"><code class="docutils literal notranslate"><span class="pre">[data.curve_number]</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="parameters/data/volume_closure.html"><code class="docutils literal notranslate"><span class="pre">[data.volume_closure]</span></code></a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="parameters/flow/index.html"><code class="docutils literal notranslate"><span class="pre">[flow]</span></code></a><details><summary aria-label="Show or hide the pages under [flow]"><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -804,6 +805,12 @@ that names every such key of the file, as <a class="reference internal" href="..
 <td><p>&gt;=2.0.0a1,&lt;=2.0.0</p></td>
 <td><p>heads&#64;modflow6, fluxes&#64;modflow6, heads&#64;modflow_nwt, fluxes&#64;modflow_nwt, heads&#64;boussinesq, fluxes&#64;boussinesq, metrics</p></td>
 <td><p>With depth_model kind = “flat_substratum”, the aquifer bottom of a DEM pixel without data was set 1 m under the no-data value, so it stopped being read as no data. A mesh that samples the bottom (triangle, voronoi, a regular grid resampled from the DEM) blended it with the flat elevation on the cells next to the mask. With domain_extent = “watershed” these are the cells of the catchment edge: on a 31 km2 catchment at a flat bottom of 15 m, 768 of 779 edge cells had a bottom between -800 and -9 891 m, a column 100 times thicker than the 76 m of the others. A no-data pixel now keeps the no-data value and every sampled cell gets the flat elevation. A constant_thickness model and a regular grid on the DEM pixels do not change.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">calendar_record_stamped_at_its_end_held_the_next_month</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>&gt;=2.0.0a1,&lt;=2.0.0</p></td>
+<td><p>heads&#64;modflow6, fluxes&#64;modflow6, heads&#64;modflow_nwt, fluxes&#64;modflow_nwt, heads&#64;boussinesq, fluxes&#64;boussinesq, heads&#64;linear_reservoir, fluxes&#64;linear_reservoir, metrics</p></td>
+<td><p>A forcing record of one value per calendar month or year was read as the rate from its date to the next date. Stamped on the last day of each month, as an export of monthly means often is, each value was held over the next month under shorter stress periods: under daily periods, the January value fed February and the days of the first month were refused as not covered. The last value also stood for the median spacing of the dates, 29.5 days for a monthly record, so the 31st day of its month was not covered. Each value of a calendar record now holds its own month or year, wherever it is stamped in it. A daily record, and a monthly record stamped on the first day under monthly periods, do not change. Release 2.0.1 carries the bug too, and is not listed because this tree still reads as 2.0.1.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1440,6 +1447,42 @@ a refusal, the label of a run, the identity of a run or the layout of its folder
 <td><p>none</p></td>
 <td><p>An end of the cost_profile interval of a calibrated value is marked as reaching the bound of its range when no solved trial lies beyond it. It was marked only when a trial sat exactly on the bound, which a design drawn over the whole box (lhs, lhs_zoom, random_search, scipy_de) never does, so a band that ran to a bound was reported as closed. A local search (scipy_nelder_mead, cma_es) keeps the old rule, since its band may stop where it stopped looking. The interval itself and the calibrated value do not change, and a session sealed before keeps the flag it was written with.</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sites_read_from_project_toml_only</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>refusal</p></td>
+<td><p>none</p></td>
+<td><p>hmp check and hmp run –dry-run refuse a [sites] section written in a file other than project.toml, and say to move it there. They used to expand the plan from that file, while hmp run reads [sites] from project.toml only and then stopped with ‘project.toml declares no [sites]’.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">switches_enter_the_request_id</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>identity</p></td>
+<td><p>none</p></td>
+<td><p>The request id of a run or of a calibration session changes once for a configuration that holds a boundary, a sink or a source, because the document it reads now writes its enabled switch. An unchanged file computes its run again once, under the next version of its name, and its numbers do not move. On example 04 the id goes from 4734042b to 1c046a30.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sites_share_a_station_folder</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>refusal</p></td>
+<td><p>none</p></td>
+<td><p>A [sites] project accepts the folder of a station source of hydrometry, recharge or runoff written once for every site, when the source writes no station_ids, and a value a field offers itself, such as map.complete = “data.hydrography”. Each case reads the chronicle of its own station in that folder, data.&lt;variable&gt;.station or [site] gauge. Both were refused as a literal shared by every site, and had to be written in site_overrides/&lt;site&gt;.toml.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">chronicle_covering_the_run_is_read</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>refusal</p></td>
+<td><p>none</p></td>
+<td><p>A folder with several chronicles of one station reads the one whose dates cover the run, and among several that cover it the one whose dates are exactly those of the run. Every folder with two chronicles of a station was refused. A tie, or no chronicle that covers the run, is still refused.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">file_source_without_path_reads_its_folder</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>refusal</p></td>
+<td><p>none</p></td>
+<td><p>A file source of station chronicles that writes no path reads the folder of its variable in the workspace, data/&lt;variable&gt;/, as path = “workspace:.” did. It was refused with ‘File source requires path’. Without a workspace data folder it is still refused.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">finest_step_read_among_chronicles_of_the_same_dates</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>refusal</p></td>
+<td><p>none</p></td>
+<td><p>Among the chronicles of one station in a folder that have the same dates, the one with the finest step is read, its step read in its first dates. Two such chronicles, a daily and a monthly one, were refused. A period averages a finer record and could only hold a coarser one.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1449,7 +1492,9 @@ a refusal, the label of a run, the identity of a run or the layout of its folder
 <p>One key or one value that moves, in the configuration or in a stored document. A live
 configuration loads a move with a warning until the version in the column Refused from, and
 is refused with the new name after it. A sealed run reads the row in silence for the whole major
-line. A key that left is refused at once, with what to write instead.</p>
+line. A key that left is refused at once, with what to write instead. A key that became required
+is read, in a file that leaves it out, with the value that file meant, and the warning names the
+line to write.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <colgroup>
 <col style="width: 9.0%" />
@@ -1707,6 +1752,120 @@ line. A key that left is refused at once, with what to write instead.</p>
 <td><p>2.2.0</p></td>
 <td><p>-</p></td>
 </tr>
+<tr class="row-even"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flow.bc.{*}.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-odd"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flow.sinks_sources.recharge.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-even"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flow.sinks_sources.etp.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-odd"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flow.sinks_sources.wells.{*}.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-even"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flow.sinks_sources.lakes.{*}.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-odd"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flow.sinks_sources.lakes.{*}.cutoff_wall.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-even"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flow.sinks_sources.sfr.{*}.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-odd"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flow.sinks_sources.flow_barriers.{*}.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-even"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">geographic.river_network.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">false,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-odd"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">geographic.enforce_lakes.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">false,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-even"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">geographic.crossings.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">false,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-odd"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">geographic.bed_regularization.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">false,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-even"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flow.sinks_sources.recharge.soil.snow.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-odd"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">recharge_estimates.soil.snow.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-even"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">flow.sinks_sources.lakes.{*}.bed_reconstruction.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-odd"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mesh.lake_refinement.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-even"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">calibration.outputs.{*}.model.extent.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-odd"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">recharge_estimates.enabled:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">true,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
+<tr class="row-even"><td><p>config</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">workflow.mode:</span> <span class="pre">unwritten</span> <span class="pre">-&gt;</span> <span class="pre">what</span> <span class="pre">the</span> <span class="pre">sections</span> <span class="pre">imply,</span> <span class="pre">now</span> <span class="pre">required</span></code></p></td>
+<td><p>2.0.2</p></td>
+<td><p>3.0.0</p></td>
+<td><p>-</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1804,7 +1963,7 @@ line. A key that left is refused at once, with what to write instead.</p>
     <div class="footer-items__center">
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on 2026-11-25.
+  Last updated on 2026-12-01.
 </p></div>
       
     </div>
