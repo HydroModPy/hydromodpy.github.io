@@ -25375,7 +25375,7 @@ Examples
 ** property name: str[source]**: Name of the session directory, `<case>[_vN]`.
 ** property phases: list[PhaseDescriptor][source]**: The phases of a staged search, by rank; empty for a single search.
 ** property sites: tuple[str, ...][source]**: The sites of the calibrated cases.
-** property status: Vocabulary object at 0x713cbde88b50>][source]**: running, completed, partial, aborted or failed.
+** property status: Vocabulary object at 0x77bdb89c8ac0>][source]**: running, completed, partial, aborted or failed.
 **Type:**: Where the search stands
 ** property trials: DataFrame[source]**: Every trial of the session, one row per trial and case. The columns are `TRIAL_COLUMNS`, then one column per searched parameter, named as in `[calibration.parameters]`, with the value the trial tried, empty in a phase that did not search it. A parameter named like a column of `TRIAL_COLUMNS` stays in `parameters` alone.
 ** property windows: dict[str, PeriodWindow][source]**: The periods of the search whose best the session holds, by name.
@@ -34462,7 +34462,7 @@ Read from `.github/workflows/`. A job runs a file when one of its paths holds it
 | Nightly / validation PETSc `ci-nightly-petsc.yml` | every day at 05:30 UTC on main, dev | `tests/validation/` with `-m "petsc"` | yes |
 | Nightly / validation no PETSc `ci-nightly.yml` | every day at 05:00 UTC on main, dev | `tests/validation/` with `-m "not petsc"` | no |
 | Weekly / Cross Platform `ci-weekly.yml` | every Sunday at 05:00 UTC | `tests/validation/analytical/` with `-m "not petsc"` | no |
-| Weekly / Windows server path and two processes `ci-weekly.yml` | every Sunday at 05:00 UTC | `tests/` with `-m "windows"` | no |
+| Weekly / Windows server path and two processes `ci-weekly.yml` | every Sunday at 05:00 UTC | `tests/``"$RUNNER_TEMP/p"` with `-m "windows"` | no |
 | Tests / fast marker `main-ci.yml` | on every push to main, dev; on every pull request | `tests` with `-m "fast and not whitebox"` | no |
 | Tests / fast marker `main-ci.yml` | on every push to main, dev; on every pull request | `tests` with `-m "fast and whitebox"` | no |
 | Solver / PETSc smoke Linux `petsc-smoke.yml` | every Monday at 04:17 UTC; on every push to main, dev that touches listed paths; on every pull request that touches listed paths | `tests/unit/solver/boussinesq/test_catalog.py``tests/unit/validation/test_dupuit_fixed_head_petsc_alias.py``tests/validation/analytical/steady/test_dupuit_fixed_head_petsc_1d.py``tests/validation/numerical/transient/test_boussinesq_drying_petsc.py``tests/validation/numerical/transient/test_boussinesq_hillslope_recharge_pulse_overflow_petsc.py` | yes |
@@ -39067,11 +39067,13 @@ The keys added, removed or changed in the TOML file between two versions are lis
 ### Changed
 
 - A dotted key path, as in `--set flow.param.K.field.value=2e-5`, is read by `tomllib` with the TOML key grammar. A quoted key now takes every TOML escape, such as `\n` or `é`, where only `\"` and `\\` were read. Every path read before gives the same keys.
+- The lowest declared versions now install together: `rasterio>=1.4.3`, `threadpoolctl>=3.2` and `packaging>=24.2`, which `rioxarray`, `scikit-learn` and `xarray` require, and `jsonschema>=4.23` in the `test` extra.
 
 ### Fixed
 
 - The trial progress bar of a calibration names the phase it runs, so the phases of one session can be told apart.
 - A GeoTIFF export writes a cell with no value, such as an inactive cell outside a clipped DEM, as the nodata the file declares (-9999 by default). It wrote NaN, which a GIS reads as a value.
+- On Windows the server writes a path given as text, with backslashes, relative to its root, as it does on Linux. A job whose process died is read as `died`, where reading it raised `BrokenPipeError`.
 
 ## [v2.0.1] - 2026-12-01
 
