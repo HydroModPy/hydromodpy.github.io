@@ -3325,7 +3325,7 @@ Required sections first, then the others in the order of the code.
 `[flow]`Flow process configuration with declared parameter ids in [flow].param_list and payloads validated from [flow.param.<id>] TOML sections.375 user · 105 dev/expert
 `[transport]`Transport process configuration, with one parameter table per transport, written [transport.<name>].28 user · 22 dev/expert
 `[simulation]`Optional simulation orchestration block loaded from [simulation] and [[simulation.process]].25 user · 4 dev/expert
-`[solver]`Global solver block loaded from [solver]: the flow solver in solver.backend, the settings of each flow solver under its name, and the backend-agnostic preprocessing switches (solver.sink_fill, solver.drain_band_depth_m).14 user · 89 dev/expert
+`[solver]`Global solver block loaded from [solver]: the flow solver in solver.backend, the settings of each flow solver under its name, and the backend-agnostic preprocessing switches (solver.sink_fill, solver.drain_band_depth_m).14 user · 91 dev/expert
 `[display]`The figures a run draws, loaded from the [display] section.109 user · 1 dev/expert
 `[[export]]`The exports written at the end of a run, one [[export]] block per request, in the order of the file.10 user · 1 dev/expert
 `[observation]`Observation points declared in [observation] and sampled while the run still holds its fields.7 user · 0 dev/expert
@@ -3709,7 +3709,7 @@ A fix that changes the numbers of a run. A run of one of the listed versions is 
 | `staged_trials_solved_at_the_k_of_the_file` | 2.0.0 | >=2.0.0a5,<=2.0.0rc1 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | In a staged calibration, a phase that samples property profiles only built its model once, before the values an earlier phase froze were written, and each trial rebuilt only the profiles it sampled. So the trials of the later phase, and a run promoted from a kept solve, solved at the value of the file while config.resolved.toml showed the frozen one. Each trial now rebuilds the frozen profiles too, and a frozen value that is no profile builds the model per trial. On example 04 with K frozen at 1.006e-4 m/s, the Sy stage solved at the 5e-5 m/s of project.toml and found Sy 0.0266 with NSE 0.962; at the frozen K it finds Sy 0.0253 with NSE 0.958. The phase scored on heads and the one scored on crossings gave the same Sy trials to the last digit, they now differ. |
 | `flat_substratum_sentinel_at_the_mask_edge` | 2.0.1 | >=2.0.0a1,<=2.0.0 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, metrics | With depth_model kind = “flat_substratum”, the aquifer bottom of a DEM pixel without data was set 1 m under the no-data value, so it stopped being read as no data. A mesh that samples the bottom (triangle, voronoi, a regular grid resampled from the DEM) blended it with the flat elevation on the cells next to the mask. With domain_extent = “watershed” these are the cells of the catchment edge: on a 31 km2 catchment at a flat bottom of 15 m, 768 of 779 edge cells had a bottom between -800 and -9 891 m, a column 100 times thicker than the 76 m of the others. A no-data pixel now keeps the no-data value and every sampled cell gets the flat elevation. A constant_thickness model and a regular grid on the DEM pixels do not change. |
 | `calendar_record_stamped_at_its_end_held_the_next_month` | 2.0.1 | >=2.0.0a1,<=2.0.0 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | A forcing record of one value per calendar month or year was read as the rate from its date to the next date. Stamped on the last day of each month, as an export of monthly means often is, each value was held over the next month under shorter stress periods: under daily periods, the January value fed February and the days of the first month were refused as not covered. The last value also stood for the median spacing of the dates, 29.5 days for a monthly record, so the 31st day of its month was not covered. Each value of a calendar record now holds its own month or year, wherever it is stamped in it. A daily record, and a monthly record stamped on the first day under monthly periods, do not change. |
-| `geology_t_corner_lost_its_contacts` | 2.0.2 | >=2.0.0a1,<=2.0.1 | mesh@triangle, mesh@voronoi, heads@modflow6, fluxes@modflow6, heads@boussinesq, fluxes@boussinesq, metrics | Under mesh.families.geology = “face”, the contacts of a vector geology map were the exact intersections of the zone boundaries. Where a corner of two zones sat inside the edge of a third, a reprojection moved it about 1e-9 m off that edge, and the two contacts along the edge became points and were dropped without a message. On a T of three zones reprojected to WGS84 and back, macOS arm64 kept 1 contact of 3. The contacts of a vector map are now noded on a grid of 1 mm, so each vertex moves by 0.5 mm at most and the mesh keeps every contact. The bands and rings of an analytical support do not change. |
+| `geology_t_corner_lost_its_contacts` | 2.0.2 | >=2.0.0a1,<=2.0.1 | mesh@triangle, mesh@voronoi, heads@modflow6, fluxes@modflow6, heads@boussinesq, fluxes@boussinesq, metrics | Under mesh.families.geology = “face”, the contacts of a vector geology map were the exact intersections of the zone boundaries. Where a corner of two zones sat inside the edge of a third, a reprojection moved it about 1e-9 m off that edge, and the two contacts along the edge became points and were dropped without a message. On a T of three zones reprojected to WGS84 and back, macOS arm64 kept 1 contact of 3. The contacts of a vector map are now noded on a grid of 1 mm, so each vertex moves by 0.71 mm at most and the T keeps its three contacts. The bands and rings of an analytical support do not change. |
 
 ## Defaults
 
@@ -3916,7 +3916,7 @@ A file that does not write these keys gets a different run.
 - `flow.sinks_sources.sfr.<name>.enabled``true` to `required`
 - `flow.sinks_sources.wells.<name>.enabled``true` to `required`
 
-## Added (21)
+## Added (23)
 
 - `[calibration]`
   - `calibration.outputs.<name>.model.extent.enabled`
@@ -3945,6 +3945,9 @@ A file that does not write these keys gets a different run.
 - `[sites]`
   - `sites.design`
   - `sites.summary.window`
+- `[solver]`
+  - `solver.modflow6.runtime.solve_time_limit_s`
+  - `solver.modflow_nwt.solve_time_limit_s`
 
 ## Changed (14)
 
@@ -22611,7 +22614,7 @@ Connections found in the code (1)
 
 The flow solver of a run, its settings, and the switches every backend may read.
 
-- `solver`[table] · optional · 14 user keys, 89 dev or expert
+- `solver`[table] · optional · 14 user keys, 91 dev or expert
 - Start a file: `hmp config template --modules solver` (download it), then `hmp check file.toml`. Minimal file
 
 Connections found in the code (3)
@@ -22929,6 +22932,13 @@ Connections found in the code (1)
 **Valid range**: > 0 (refused outside)
 **Unit**: s
 
+`# solve_time_limit_s = ‹number›` : Wall-clock budget (seconds) of each MODFLOW 6 process this backend starts: the solve of a run or of a calibration trial, and each auxiliary steady or spin-up solve. s > 0 expert
+**Path**: `solver.modflow6.runtime.solve_time_limit_s`
+**More**: Past it the process is killed and the solve fails with HMPY.E402. None sets no limit. It caps one process, not a trial, whose model build and scoring take two to three times the solve; the workers of a parallel calibration keep their own cap, mf6_api_timeout_s. The subprocess runner only: libmf6 runs inside the HydroModPy process and cannot be killed, so mf6_runner = 'api' refuses it.
+**Accepted**: number
+**Valid range**: > 0 (refused outside)
+**Unit**: s
+
 `# mf6_ims_complexity = "COMPLEX"` : IMS complexity preset for MODFLOW 6: SIMPLE, MODERATE, or COMPLEX. expert
 **Path**: `solver.modflow6.runtime.mf6_ims_complexity`
 **Values**:
@@ -23116,6 +23126,13 @@ Expert-level MODFLOW configuration organized by concern.
 `# wall_clock_limit_s = ‹number›` : Wall-clock budget (seconds) of one trial of a parallel calibration under this backend. s > 0 expert
 **Path**: `solver.modflow_nwt.wall_clock_limit_s`
 **More**: Its worker is killed past it, so one stuck trial cannot wedge the session. None keeps the built-in default (14400 s).
+**Accepted**: number
+**Valid range**: > 0 (refused outside)
+**Unit**: s
+
+`# solve_time_limit_s = ‹number›` : Wall-clock budget (seconds) of each MODFLOW-NWT process this backend starts: the solve of a run or of a calibration trial, and the auxiliary steady solve. s > 0 expert
+**Path**: `solver.modflow_nwt.solve_time_limit_s`
+**More**: Past it the process is killed and the solve fails with HMPY.E402. None sets no limit. It caps one process, not a trial, whose model build and scoring take two to three times the solve; the workers of a parallel calibration keep their own cap, wall_clock_limit_s.
 **Accepted**: number
 **Valid range**: > 0 (refused outside)
 **Unit**: s
@@ -25377,7 +25394,7 @@ Examples
 ** property name: str[source]**: Name of the session directory, `<case>[_vN]`.
 ** property phases: list[PhaseDescriptor][source]**: The phases of a staged search, by rank; empty for a single search.
 ** property sites: tuple[str, ...][source]**: The sites of the calibrated cases.
-** property status: Vocabulary object at 0x7fe309582440>][source]**: running, completed, partial, aborted or failed.
+** property status: Vocabulary object at 0x7beae4bb8100>][source]**: running, completed, partial, aborted or failed.
 **Type:**: Where the search stands
 ** property trials: DataFrame[source]**: Every trial of the session, one row per trial and case. The columns are `TRIAL_COLUMNS`, then one column per searched parameter, named as in `[calibration.parameters]`, with the value the trial tried, empty in a phase that did not search it. A parameter named like a column of `TRIAL_COLUMNS` stays in `parameters` alone.
 ** property windows: dict[str, PeriodWindow][source]**: The periods of the search whose best the session holds, by name.
@@ -25574,7 +25591,7 @@ Catching a parent class catches its subclasses. The command line maps each class
 | `HMPY.E303` | `MeshRequestError` | `MeshError` | 1 | A mesh request or an engine name is malformed, before any engine builds it. | `mesh` | |
 | `HMPY.E400` | `SolverError` | `HydroModPyError` | 15 | Solver execution failure. | `solver` | `hmp.run()` |
 | `HMPY.E401` | `SolverDivergedError` | `SolverError` | 15 | Solver reported non-convergence. | `solver` | |
-| `HMPY.E402` | `SolverTimeoutError` | `SolverError` | 15 | Solver exceeded the configured wall-clock budget. | - | |
+| `HMPY.E402` | `SolverTimeoutError` | `SolverError` | 15 | Solver exceeded the configured wall-clock budget. | `solver` | |
 | `HMPY.E403` | `SolverBinaryError` | `SolverError` | 15 | Solver binary missing, unreadable, or crashed before producing output. | `solver` | |
 | `HMPY.E404` | `SolverMassBalanceError` | `SolverError` | 15 | Mass balance residual exceeds the acceptance threshold. | - | |
 | `HMPY.E405` | `SolverInputError` | `SolverError` | 15 | Invalid or inconsistent package data passed to the solver. | `solver` | |
@@ -39060,8 +39077,13 @@ The keys added, removed or changed in the TOML file between two versions are lis
 
 ## Unreleased
 
+### Added
+
+- `solver.modflow6.runtime.solve_time_limit_s` and `solver.modflow_nwt.solve_time_limit_s` bound each MODFLOW process in seconds: the solve of a run, of a calibration trial, and the auxiliary steady and spin-up solves. Past the limit the process is killed and the solve fails with `HMPY.E402`, exit code 15. MODFLOW 6 refuses it with `mf6_runner = "api"`, which cannot be killed. Unset, nothing is stopped, as before.
+
 ### Changed
 
+- A bisection that stops because no trial solved, or because one end of its bracket did not, names the bound and the reason of the failure, where it pointed at a missing `J_signed` component or printed the same point twice.
 - A GeoTIFF of a field on a regular grid whose cells are its pixels is written by placing each cell value at its row and column, without one polygon per cell. The file is the same, and the 325,000 cells of a 25 m grid take 0.3 s where they took 16 s.
 - The export requests of a run read the native pixel of its mesh once, where each GeoTIFF request scanned the whole mesh again, 0.85 s each on 325,000 cells.
 
@@ -39086,7 +39108,7 @@ The keys added, removed or changed in the TOML file between two versions are lis
 
 ### Numbers
 
-- Under mesh.families.geology = “face”, the contacts of a vector geology map were the exact intersections of the zone boundaries. Where a corner of two zones sat inside the edge of a third, a reprojection moved it about 1e-9 m off that edge, and the two contacts along the edge became points and were dropped without a message. On a T of three zones reprojected to WGS84 and back, macOS arm64 kept 1 contact of 3. The contacts of a vector map are now noded on a grid of 1 mm, so each vertex moves by 0.5 mm at most and the mesh keeps every contact. The bands and rings of an analytical support do not change.
+- Under mesh.families.geology = “face”, the contacts of a vector geology map were the exact intersections of the zone boundaries. Where a corner of two zones sat inside the edge of a third, a reprojection moved it about 1e-9 m off that edge, and the two contacts along the edge became points and were dropped without a message. On a T of three zones reprojected to WGS84 and back, macOS arm64 kept 1 contact of 3. The contacts of a vector map are now noded on a grid of 1 mm, so each vertex moves by 0.71 mm at most and the T keeps its three contacts. The bands and rings of an analytical support do not change.
 
 ## [v2.0.1] - 2026-12-01
 
