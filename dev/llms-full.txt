@@ -1008,7 +1008,7 @@ MODFLOW 6, MODFLOW-NWT, MODPATH and MT3D-USGS are not part of the package. They 
 hmp install-binaries
 ```
 
-`--subset mf6,mfnwt` takes only some of the programs and `--upgrade` downloads them again. Each version of HydroModPy names one MODFLOW release and the sha256 of its files, and a download that does not match is refused. The other options are in the command reference. The environment variable `HMP_BIN` points HydroModPy at a folder of your own binaries, flat, with the file names `mf6`, `mfnwt` and so on. When it is set, HydroModPy reads that folder and downloads nothing, and `hmp install-binaries` without `--to` fills it. The data still need the network once: a first run fills the cache of the workspace, and hmp run –frozen then refuses any new download.
+`--subset mf6,mfnwt` takes only some of the programs and `--upgrade` downloads them again. Each version of HydroModPy names one MODFLOW release and the sha256 of its files, and a download that does not match is refused. The other options are in the command reference. The environment variable `HMP_BIN` points HydroModPy at a folder of your own binaries, flat, with the file names `mf6`, `mfnwt` and so on. When it is set, HydroModPy reads that folder and downloads nothing, and `hmp install-binaries` without `--to` fills it. A HydroModPy installed from its conda-forge package, which is not published yet, runs the `mf6` and `libmf6` of the `modflow6` package of its environment and downloads only the other programs. A pip install, as in the conda tab above, keeps the downloaded ones. The data still need the network once: a first run fills the cache of the workspace, and hmp run –frozen then refuses any new download.
 
 ## Check the install
 
@@ -1066,6 +1066,7 @@ The jobs install from a clone with `pip install -e ".[test,calibration]"`, not f
 | `ImportError: ... cannot open shared object file` when `gmsh` or `rasterio` loads, on Linux | A system library is missing. The Dockerfile of the repository installs `libglu1-mesa` for gmsh and `libexpat1` for rasterio. | On Debian or Ubuntu: `sudo apt-get install libglu1-mesa libexpat1`. |
 | `Could not download the MODFLOW binaries of release <tag> from <address>: [Errno 111] Connection refused. ...` from `hmp install-binaries`, or `step 'run_solver' failed: NetworkError: Could not download ...` from the first run. Exit code 16 | The binaries are downloaded from GitHub and the machine has no direct route to it. | Behind a proxy, set `HTTPS_PROXY` (`requests` reads it). Offline, download the executables elsewhere, copy them in one flat folder and set `HMP_BIN` to it. |
 | `<zip> downloaded from <address> hashes to <digest>, and HydroModPy pins sha256 <digest> for it. ...` from `hmp install-binaries` or the first run. Exit code 16 | The file that arrived is not the one this version was released with. HydroModPy keeps nothing of it. | Check the proxy and try again. If it stays, report it, and meanwhile set `HMP_BIN` to a folder of executables you trust. |
+| `The Whitebox backend is not available (...)`, from the first catchment or hydrography step. Exit code 15 | The `whitebox-workflows` wheel is not in the environment. conda-forge does not carry it, so a conda environment lacks it. | Run the `pip install` command the message gives, in the same environment. |
 | `WARN solver:mf6 not cached, not on PATH` from `hmp doctor` | Nothing was downloaded yet. | Run `hmp install-binaries`, or run any simulation: the first one downloads. |
 | Pip builds a library for a long time, or fails on `rasterio` or `pyproj` | No wheel for your Python or platform. | Use the conda tab above and let conda-forge provide that library. |
 
@@ -25375,7 +25376,7 @@ Examples
 ** property name: str[source]**: Name of the session directory, `<case>[_vN]`.
 ** property phases: list[PhaseDescriptor][source]**: The phases of a staged search, by rank; empty for a single search.
 ** property sites: tuple[str, ...][source]**: The sites of the calibrated cases.
-** property status: Vocabulary object at 0x77bdb89c8ac0>][source]**: running, completed, partial, aborted or failed.
+** property status: Vocabulary object at 0x75c7df0b9300>][source]**: running, completed, partial, aborted or failed.
 **Type:**: Where the search stands
 ** property trials: DataFrame[source]**: Every trial of the session, one row per trial and case. The columns are `TRIAL_COLUMNS`, then one column per searched parameter, named as in `[calibration.parameters]`, with the value the trial tried, empty in a phase that did not search it. A parameter named like a column of `TRIAL_COLUMNS` stays in `parameters` alone.
 ** property windows: dict[str, PeriodWindow][source]**: The periods of the search whose best the session holds, by name.
@@ -39058,15 +39059,22 @@ The keys added, removed or changed in the TOML file between two versions are lis
 
 ## Unreleased
 
+### Changed
+
+- A GeoTIFF of a field on a regular grid whose cells are its pixels is written by placing each cell value at its row and column, without one polygon per cell. The file is the same, and the 325,000 cells of a 25 m grid take 0.3 s where they took 16 s.
+- The export requests of a run read the native pixel of its mesh once, where each GeoTIFF request scanned the whole mesh again, 0.85 s each on 325,000 cells.
+
 ## [v2.0.2] - 2026-12-02
 
 ### Added
 
 - `python -m tools.dev regen` writes again every committed file that the code generates and a gate compares: the surface snapshots, the two JSON Schemas of the documentation, the `Numbers` block of the changelog and the layer-matrix page. `--check` lists the stale ones in about three seconds and writes nothing. The gates of these files now name this command, and the gate of `NEW_FIELDS` names the field that lacks its line.
+- A HydroModPy installed from its conda-forge package runs the `mf6` and `libmf6` of the conda-forge `modflow6` package of its environment, and downloads only the other solvers. `HMP_BIN` still wins, and a pip install keeps the managed cache, even inside a conda environment.
 
 ### Changed
 
 - A dotted key path, as in `--set flow.param.K.field.value=2e-5`, is read by `tomllib` with the TOML key grammar. A quoted key now takes every TOML escape, such as `\n` or `é`, where only `\"` and `\\` were read. Every path read before gives the same keys.
+- A missing `whitebox-workflows` wheel is refused with a `TerrainError`, exit code 15, that gives the `pip install` command, from the default terrain engine and from the hydrography rasters. `hmp doctor` gives the same command. The hydrography step raised a bare `ImportError`, and the engine lookup quoted a `PackageNotFoundError`.
 - The lowest declared versions now install together: `rasterio>=1.4.3`, `threadpoolctl>=3.2` and `packaging>=24.2`, which `rioxarray`, `scikit-learn` and `xarray` require, and `jsonschema>=4.23` in the `test` extra.
 
 ### Fixed
