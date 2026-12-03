@@ -7,7 +7,7 @@ A Python toolbox for automated, reproducible, catchment-scale modeling of shallo
 
 Important
 
-This documentation is for version 2.0.1. Install it with `pip install hydromodpy`. Projects written for version 1 should stay pinned to an exact tag such as `v1.0.0`.
+This documentation is for version 2.0.2. Install it with `pip install hydromodpy`. Projects written for version 1 should stay pinned to an exact tag such as `v1.0.0`.
 
 Looking for one parameter? The whole file as a tree filters every key by name, value or word. You read a report made with HydroModPy and you do not run it yourself? Start with What HydroModPy does, then Reading the results.
 
@@ -942,7 +942,7 @@ Results are not bit for bit equal to version 1. The recharge, the drains and the
 <!-- https://docs.hydromodpy.fr/main/get-started/install.html -->
 # Install
 
-HydroModPy needs Python 3.11, 3.12 or 3.13. The version of this site is 2.0.1; the versions page says what each release promises. On a fast connection pip needs about two minutes, and a clean environment weighs 1.3 GB: most of it is the geospatial and scientific wheels.
+HydroModPy needs Python 3.11, 3.12 or 3.13. The version of this site is 2.0.2; the versions page says what each release promises. On a fast connection pip needs about two minutes, and a clean environment weighs 1.3 GB: most of it is the geospatial and scientific wheels.
 
 Linux on x86_64 is the supported platform. macOS and Windows are best effort until their CI is green: the weekly jobs below run there, but a failure on them does not block a release. The terrain tools depend on `whitebox-workflows`, which publishes wheels for glibc 2.35 or newer on Linux x86_64, macOS arm64 and Windows x64 only, so an older cluster cannot install it.
 
@@ -1008,7 +1008,7 @@ MODFLOW 6, MODFLOW-NWT, MODPATH and MT3D-USGS are not part of the package. They 
 hmp install-binaries
 ```
 
-`--subset mf6,mfnwt` takes only some of the programs and `--upgrade` downloads them again. Each version of HydroModPy names one MODFLOW release and the sha256 of its files, and a download that does not match is refused. The other options are in the command reference. The environment variable `HMP_BIN` points HydroModPy at a folder of your own binaries, flat, with the file names `mf6`, `mfnwt` and so on. When it is set, HydroModPy reads that folder and downloads nothing, and `hmp install-binaries` without `--to` fills it. The data still need the network once: a first run fills the cache of the workspace, and hmp run –frozen then refuses any new download.
+`--subset mf6,mfnwt` takes only some of the programs and `--upgrade` downloads them again. Each version of HydroModPy names one MODFLOW release and the sha256 of its files, and a download that does not match is refused. The other options are in the command reference. The environment variable `HMP_BIN` points HydroModPy at a folder of your own binaries, flat, with the file names `mf6`, `mfnwt` and so on. When it is set, HydroModPy reads that folder and downloads nothing, and `hmp install-binaries` without `--to` fills it. A HydroModPy installed from its conda-forge package, which is not published yet, runs the `mf6` and `libmf6` of the `modflow6` package of its environment and downloads only the other programs. A pip install, as in the conda tab above, keeps the downloaded ones. The data still need the network once: a first run fills the cache of the workspace, and hmp run –frozen then refuses any new download.
 
 ## Check the install
 
@@ -1066,6 +1066,7 @@ The jobs install from a clone with `pip install -e ".[test,calibration]"`, not f
 | `ImportError: ... cannot open shared object file` when `gmsh` or `rasterio` loads, on Linux | A system library is missing. The Dockerfile of the repository installs `libglu1-mesa` for gmsh and `libexpat1` for rasterio. | On Debian or Ubuntu: `sudo apt-get install libglu1-mesa libexpat1`. |
 | `Could not download the MODFLOW binaries of release <tag> from <address>: [Errno 111] Connection refused. ...` from `hmp install-binaries`, or `step 'run_solver' failed: NetworkError: Could not download ...` from the first run. Exit code 16 | The binaries are downloaded from GitHub and the machine has no direct route to it. | Behind a proxy, set `HTTPS_PROXY` (`requests` reads it). Offline, download the executables elsewhere, copy them in one flat folder and set `HMP_BIN` to it. |
 | `<zip> downloaded from <address> hashes to <digest>, and HydroModPy pins sha256 <digest> for it. ...` from `hmp install-binaries` or the first run. Exit code 16 | The file that arrived is not the one this version was released with. HydroModPy keeps nothing of it. | Check the proxy and try again. If it stays, report it, and meanwhile set `HMP_BIN` to a folder of executables you trust. |
+| `The Whitebox backend is not available (...)`, from the first catchment or hydrography step. Exit code 15 | The `whitebox-workflows` wheel is not in the environment. conda-forge does not carry it, so a conda environment lacks it. | Run the `pip install` command the message gives, in the same environment. |
 | `WARN solver:mf6 not cached, not on PATH` from `hmp doctor` | Nothing was downloaded yet. | Run `hmp install-binaries`, or run any simulation: the first one downloads. |
 | Pip builds a library for a long time, or fails on `rasterio` or `pyproj` | No wheel for your Python or platform. | Use the conda tab above and let conda-forge provide that library. |
 
@@ -1832,7 +1833,7 @@ A lab opens a `Project` and plays the same steps a run plays, from `validate` to
 
 ## Change a value
 
-`lab.set(K=5e-5)` changes the configuration of the lab. A key is a short name of `hmp config targets`, a dotted path of the TOML such as `flow.param.K.field.value`, or a whole section such as `data={...}`. The new configuration is checked at once, and when your changes bring the configuration back to the file, the lab forgets them, so a run seals none. `lab.set` returns the built steps that became stale, and `lab.steps` shows them. The next `advance` plays again from the first of them. `lab.config` is a frozen copy of the configuration with your changes.
+`lab.set(K=5e-5)` changes the configuration of the lab. A key is a short name of `hmp config targets`, a dotted path of the TOML such as `flow.param.K.field.value`, or a whole section such as `data={...}`. A section merges with the one the lab holds, key by key, as an overlay does, and `<key>__delete = true` removes a key. The new configuration is checked at once, and when your changes bring the configuration back to the file, the lab forgets them, so a run seals none. `lab.set` returns the built steps that became stale, and `lab.steps` shows them. The next `advance` plays again from the first of them. `lab.config` is a frozen copy of the configuration with your changes.
 
 ## Force an object
 
@@ -3324,7 +3325,7 @@ Required sections first, then the others in the order of the code.
 `[flow]`Flow process configuration with declared parameter ids in [flow].param_list and payloads validated from [flow.param.<id>] TOML sections.375 user · 105 dev/expert
 `[transport]`Transport process configuration, with one parameter table per transport, written [transport.<name>].28 user · 22 dev/expert
 `[simulation]`Optional simulation orchestration block loaded from [simulation] and [[simulation.process]].25 user · 4 dev/expert
-`[solver]`Global solver block loaded from [solver]: the flow solver in solver.backend, the settings of each flow solver under its name, and the backend-agnostic preprocessing switches (solver.sink_fill, solver.drain_band_depth_m).14 user · 89 dev/expert
+`[solver]`Global solver block loaded from [solver]: the flow solver in solver.backend, the settings of each flow solver under its name, and the backend-agnostic preprocessing switches (solver.sink_fill, solver.drain_band_depth_m).14 user · 91 dev/expert
 `[display]`The figures a run draws, loaded from the [display] section.109 user · 1 dev/expert
 `[[export]]`The exports written at the end of a run, one [[export]] block per request, in the order of the file.10 user · 1 dev/expert
 `[observation]`Observation points declared in [observation] and sampled while the run still holds its fields.7 user · 0 dev/expert
@@ -3357,7 +3358,7 @@ How these objects relate, and what `Run.read` returns for each kind of variable,
 
 ## Stability
 
-This page documents `hydromodpy 2.0.1`. The public surface is the 52 names of `hydromodpy.__all__` (17 functions, 7 classes, 27 exceptions and 1 other names), the classes they return, and the exceptions of this reference. A name outside this reference is internal, except the modules for extensions on the contracts page. So is the `hydromodpy.project.api` module.
+This page documents `hydromodpy 2.0.2`. The public surface is the 52 names of `hydromodpy.__all__` (17 functions, 7 classes, 27 exceptions and 1 other names), the classes they return, and the exceptions of this reference. A name outside this reference is internal, except the modules for extensions on the contracts page. So is the `hydromodpy.project.api` module.
 
 This is a final release: a name listed here changes only under the rules of the versions page. Versions follow semantic versioning with PEP 440 pre-release tags. What each kind of version may change is on the versions page.
 
@@ -3708,6 +3709,13 @@ A fix that changes the numbers of a run. A run of one of the listed versions is 
 | `staged_trials_solved_at_the_k_of_the_file` | 2.0.0 | >=2.0.0a5,<=2.0.0rc1 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | In a staged calibration, a phase that samples property profiles only built its model once, before the values an earlier phase froze were written, and each trial rebuilt only the profiles it sampled. So the trials of the later phase, and a run promoted from a kept solve, solved at the value of the file while config.resolved.toml showed the frozen one. Each trial now rebuilds the frozen profiles too, and a frozen value that is no profile builds the model per trial. On example 04 with K frozen at 1.006e-4 m/s, the Sy stage solved at the 5e-5 m/s of project.toml and found Sy 0.0266 with NSE 0.962; at the frozen K it finds Sy 0.0253 with NSE 0.958. The phase scored on heads and the one scored on crossings gave the same Sy trials to the last digit, they now differ. |
 | `flat_substratum_sentinel_at_the_mask_edge` | 2.0.1 | >=2.0.0a1,<=2.0.0 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, metrics | With depth_model kind = “flat_substratum”, the aquifer bottom of a DEM pixel without data was set 1 m under the no-data value, so it stopped being read as no data. A mesh that samples the bottom (triangle, voronoi, a regular grid resampled from the DEM) blended it with the flat elevation on the cells next to the mask. With domain_extent = “watershed” these are the cells of the catchment edge: on a 31 km2 catchment at a flat bottom of 15 m, 768 of 779 edge cells had a bottom between -800 and -9 891 m, a column 100 times thicker than the 76 m of the others. A no-data pixel now keeps the no-data value and every sampled cell gets the flat elevation. A constant_thickness model and a regular grid on the DEM pixels do not change. |
 | `calendar_record_stamped_at_its_end_held_the_next_month` | 2.0.1 | >=2.0.0a1,<=2.0.0 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | A forcing record of one value per calendar month or year was read as the rate from its date to the next date. Stamped on the last day of each month, as an export of monthly means often is, each value was held over the next month under shorter stress periods: under daily periods, the January value fed February and the days of the first month were refused as not covered. The last value also stood for the median spacing of the dates, 29.5 days for a monthly record, so the 31st day of its month was not covered. Each value of a calendar record now holds its own month or year, wherever it is stamped in it. A daily record, and a monthly record stamped on the first day under monthly periods, do not change. |
+| `geology_t_corner_lost_its_contacts` | 2.0.2 | >=2.0.0a1,<=2.0.1 | mesh@triangle, mesh@voronoi, heads@modflow6, fluxes@modflow6, heads@boussinesq, fluxes@boussinesq, metrics | Under mesh.families.geology = “face”, the contacts of a vector geology map were the exact intersections of the zone boundaries. Where a corner of two zones sat inside the edge of a third, a reprojection moved it about 1e-9 m off that edge, and the two contacts along the edge became points and were dropped without a message. On a T of three zones reprojected to WGS84 and back, macOS arm64 kept 1 contact of 3. The contacts of a vector map are now noded on a grid of 1 mm, so each vertex moves by 0.71 mm at most and the T keeps its three contacts. The bands and rings of an analytical support do not change. |
+| `set_of_a_run_left_the_data_plan_of_the_file` | 2.0.2 | >=2.0.0a1,<=2.0.1 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | A run with –set, or simulate(set=…), loaded the data families of the file, whatever the change made of data.types or of a section that infers a family. A file that loads a SIM2 recharge, run with data.types without recharge and a recharge of 0.8 mm/day, ran with the SIM2 mean of 1.155 mm/day and said nothing. The families are now read from the configuration of the run, so the rate is 0.8 mm/day. A run without –set, or whose changes leave the data families alone, does not change. |
+| `set_of_a_calibration_lost_the_unit_of_the_file` | 2.0.2 | >=2.0.0a1,<=2.0.1 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | hmp calibrate –set, and hmp.calibrate of a request with set, read a plain number in the SI unit when the file writes the value and its unit in one text. With K written “8.64 m/day”, –set flow.param.K.field.value=2 gave 2 m/s and now gives 2 m/day, as hmp run does, so K was 86400 times too large. A file that writes the unit in its own key, a value in the SI unit, and a calibration without –set do not change. |
+| `set_of_a_sites_project_lost_the_unit_of_the_file` | 2.0.2 | >=2.0.0a1,<=2.0.1 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | In a [sites] project, a bound cell, the set of a recipe, –set and HMP_SET_* read a plain number in the SI unit when the files of the case write the value and its unit in one text. With K written “8.64 m/day”, a cell or a set of 2 gave 2 m/s and now gives 2 m/day, so K was 86400 times too large. It holds for the value of a flow parameter and for simulation.time.step_value. A file of a site or of a recipe still replaces the value with its unit. A file that writes the unit in its own key, a value in the SI unit and a plan without such a number do not change. |
+| `catchment_polygon_relabelled_not_reprojected` | 2.0.2 | >=2.0.0a1,<=2.0.1 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | With geographic.catchment kind from_polyg_shp, a polygon in another CRS than the project had its CRS label replaced and its coordinates kept. A GeoJSON in degrees was read as meters, and a domain of 2.4 billion cells stopped the run in Whitebox. The polygon is now reprojected to the CRS of the project. A polygon already in that CRS, or without a CRS, does not change. |
+| `changes_of_a_load_lost_the_unit_of_the_file` | 2.0.2 | >=2.0.0a1,<=2.0.1 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | load(file, changes=…) in Python, hmp check –set and Lab.set on a draft read a plain number in the SI unit when the file writes the value and its unit in one text. With K written “8.64 m/day”, a change of 2 gave 2 m/s and now gives 2 m/day. A file that writes the unit in its own key and a value in the SI unit do not change. |
+| `set_of_a_project_kept_the_network_of_the_file` | 2.0.2 | >=2.0.0a1,<=2.0.1 | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | Project.simulate(set=…) and Lab.set built the river network and the spatial supports of the file, whatever the change made of the mesh or of a flow parameter. They are now those of the changed configuration. A run without changes does not change. |
 
 ## Defaults
 
@@ -3825,6 +3833,9 @@ A computation or a rule that changes without a bug. The effect says what it touc
 | `file_source_without_path_reads_its_folder` | 2.0.1 | refusal | none | A file source of station chronicles that writes no path reads the folder of its variable in the workspace, data/<variable>/, as path = “workspace:.” did. It was refused with ‘File source requires path’. Without a workspace data folder it is still refused. |
 | `finest_step_read_among_chronicles_of_the_same_dates` | 2.0.1 | refusal | none | Among the chronicles of one station in a folder that have the same dates, the one with the finest step is read, its step read in its first dates. Two such chronicles, a daily and a monthly one, were refused. A period averages a finer record and could only hold a coarser one. |
 | `value_digests_skip_the_volume_closure_factor` | 2.0.1 | layout | none | The value digests of a seal no longer read the volume_closure_factor column of simulation.parquet. The factor scales the recharge and runoff a run reads, so a factor that moves already moves the fields. The replay of a run of 2.0.0, which has no such column, was told a deviation for that column alone. A run sealed with the column replays with it listed as removed. |
+| `set_of_a_run_merges_its_tables` | 2.0.2 | numbers | heads@modflow6, fluxes@modflow6, heads@modflow_nwt, fluxes@modflow_nwt, heads@boussinesq, fluxes@boussinesq, heads@linear_reservoir, fluxes@linear_reservoir, metrics | A table given by –set, or by set= in Python, merges with the table of the file key by key, as an overlay does and as hmp check already read it. hmp run and Lab.set replaced the whole table, so a key the change did not write fell back to its default: a recharge of factor 2 changed with –set ‘flow.sinks_sources.recharge={values=[0.8]}’ ran with a factor of 1 and now keeps 2. Write <key>__delete = true to drop a table first. A change of one value does not change. |
+| `url_of_an_unread_section_is_not_fetched` | 2.0.2 | identity | none | A url source of a [data] section the run does not load is no longer downloaded, so its file no longer enters the request id. A run whose file declares one takes the next version of its name once. The sections the geographic, the domain and the mesh read by themselves are still fetched. |
+| `infeasible_trials_leave_a_session_complete` | 2.0.2 | label | none | A trial whose simulated stream network is empty has no distance_mean cost. It is now infeasible, where it was crashed. Infeasible trials, those out of the physical range of a parameter included, no longer close a session partial: a search that scored a point and settled is completed, hmp calibrate returns 0 and a [sites] project lists the site in summary/by_site.csv. An infeasible trial is left out of the count of five failures in a row that stops a search. The costs and the best trial of a search that ran to its end do not change. |
 
 ## Key moves
 
@@ -3914,7 +3925,7 @@ A file that does not write these keys gets a different run.
 - `flow.sinks_sources.sfr.<name>.enabled``true` to `required`
 - `flow.sinks_sources.wells.<name>.enabled``true` to `required`
 
-## Added (21)
+## Added (23)
 
 - `[calibration]`
   - `calibration.outputs.<name>.model.extent.enabled`
@@ -3943,6 +3954,9 @@ A file that does not write these keys gets a different run.
 - `[sites]`
   - `sites.design`
   - `sites.summary.window`
+- `[solver]`
+  - `solver.modflow6.runtime.solve_time_limit_s`
+  - `solver.modflow_nwt.solve_time_limit_s`
 
 ## Changed (14)
 
@@ -5032,7 +5046,7 @@ Fetch one, several or every example, verify the files, and write them into a wor
 | --- | --- |
 | `example_id` | One or more example ids, as listed by 'hmp example list' |
 | `--all` | Install every example this build ships |
-| `--ref``REF` | Git ref to fetch from (default: v2.0.1) |
+| `--ref``REF` | Git ref to fetch from (default: v2.0.2) |
 | `--force` | Go past the refusal: overwrite files whose content differs from the manifest |
 
 Also takes the shared options `--workspace``--format`.
@@ -20277,7 +20291,7 @@ hmp calibrate calibration.toml --set calibration.seed=7 --case calage_seed7
 HMP_SET_simulation__name=my_run hmp run run.toml
 ```
 
-A `--set` value is read as TOML when it can be, and as a plain string otherwise: `200` is a number and `my_run` is a string. In an environment variable name, two underscores stand for a dot and the case is the case of the key: `HMP_SET_flow__param__K__field__value=3e-5` sets `flow.param.K.field.value`.
+A `--set` value is read as TOML when it can be, and as a plain string otherwise: `200` is a number and `my_run` is a string. A `--set` value may be a table, and its key may end with one of the three suffixes of the next section: `--set data.recharge__delete=true`. A plain number keeps the unit the file writes in a text: over `"8.64 m/day"`, `--set flow.param.K.field.value=2` is 2 m/day. A bound cell and the `set` of a recipe do the same. An overlay is a file, so it replaces the value with its unit. In an environment variable name, two underscores stand for a dot and the case is the case of the key: `HMP_SET_flow__param__K__field__value=3e-5` sets `flow.param.K.field.value`.
 
 Each file, each overlay and each `--set` value is read under today’s key names before the merge. So a key an overlay writes under an old name wins over the same key its base writes under the new name. A warning names the file that holds the old key, and `hmp doctor --fix-config <file>` rewrites that file and the files it inherits, then prints what changed in each one. It writes nothing when a rewrite of the files one by one would change what they read together, and it names those keys.
 
@@ -22609,7 +22623,7 @@ Connections found in the code (1)
 
 The flow solver of a run, its settings, and the switches every backend may read.
 
-- `solver`[table] · optional · 14 user keys, 89 dev or expert
+- `solver`[table] · optional · 14 user keys, 91 dev or expert
 - Start a file: `hmp config template --modules solver` (download it), then `hmp check file.toml`. Minimal file
 
 Connections found in the code (3)
@@ -22927,6 +22941,13 @@ Connections found in the code (1)
 **Valid range**: > 0 (refused outside)
 **Unit**: s
 
+`# solve_time_limit_s = ‹number›` : Wall-clock budget (seconds) of each MODFLOW 6 process this backend starts: the solve of a run or of a calibration trial, and each auxiliary steady or spin-up solve. s > 0 expert
+**Path**: `solver.modflow6.runtime.solve_time_limit_s`
+**More**: Past it the process is killed and the solve fails with HMPY.E402. None sets no limit. It caps one process, not a trial, whose model build and scoring take two to three times the solve; the workers of a parallel calibration keep their own cap, mf6_api_timeout_s. The subprocess runner only: libmf6 runs inside the HydroModPy process and cannot be killed, so mf6_runner = 'api' refuses it.
+**Accepted**: number
+**Valid range**: > 0 (refused outside)
+**Unit**: s
+
 `# mf6_ims_complexity = "COMPLEX"` : IMS complexity preset for MODFLOW 6: SIMPLE, MODERATE, or COMPLEX. expert
 **Path**: `solver.modflow6.runtime.mf6_ims_complexity`
 **Values**:
@@ -23114,6 +23135,13 @@ Expert-level MODFLOW configuration organized by concern.
 `# wall_clock_limit_s = ‹number›` : Wall-clock budget (seconds) of one trial of a parallel calibration under this backend. s > 0 expert
 **Path**: `solver.modflow_nwt.wall_clock_limit_s`
 **More**: Its worker is killed past it, so one stuck trial cannot wedge the session. None keeps the built-in default (14400 s).
+**Accepted**: number
+**Valid range**: > 0 (refused outside)
+**Unit**: s
+
+`# solve_time_limit_s = ‹number›` : Wall-clock budget (seconds) of each MODFLOW-NWT process this backend starts: the solve of a run or of a calibration trial, and the auxiliary steady solve. s > 0 expert
+**Path**: `solver.modflow_nwt.solve_time_limit_s`
+**More**: Past it the process is killed and the solve fails with HMPY.E402. None sets no limit. It caps one process, not a trial, whose model build and scoring take two to three times the solve; the workers of a parallel calibration keep their own cap, wall_clock_limit_s.
 **Accepted**: number
 **Valid range**: > 0 (refused outside)
 **Unit**: s
@@ -24459,7 +24487,7 @@ stations_written=<factory>, )[source]**: What one `hmp example add` actually did
 ** read(name, *, time='all')[source]**: Read `name` from the solve of the lab, solving first when the model is stale. The solver answers from its own files, so nothing is written. `head` is the water table of every cell, `discharge` the flow that leaves the catchment, and `saturated_thickness` and `release_flux` hold one value per cell. `time` is `"all"`, `"first"`, `"last"` or the index of a period. A name the backend cannot say is refused with its reason. A run reads every stored variable.
 ** release(name)[source]**: Forget the forced value of `name`, so its step builds it again.
 ** run(name=None, *, until_step=None)[source]**: Keep the model of the lab as a sealed run of the project, as `simulate` does. The run is the run of the configuration of the lab, so it is refused while an object is forced. When `run_solver` is built and the configuration does not keep solver files, the run takes the solve of the lab instead of solving again. It returns what `simulate` returns.
-** set(changes=None, /, **named)[source]**: Change the configuration of the lab and return the built steps that became stale. A key is a name of `hmp config targets` (`K=5e-5`), a dotted path of the TOML (`{"flow.param.K.field.value": 5e-5}`) or a whole section (`data={...}`). The new configuration is checked at once. Changes that bring the configuration back to the file are forgotten, so a run seals none.
+** set(changes=None, /, **named)[source]**: Change the configuration of the lab and return the built steps that became stale. A key is a name of `hmp config targets` (`K=5e-5`), a dotted path of the TOML (`{"flow.param.K.field.value": 5e-5}`) or a whole section (`data={...}`), merged key by key with the one the lab holds. The new configuration is checked at once. Changes that bring the configuration back to the file are forgotten, so a run seals none.
 ** solve(built=None, *, build_only=False)[source]**: Solve the model and return one solved run per run of the plan. `build_only=True` builds each flow run of the plan without solving it, and keeps nothing in the state. `lab.solve(built)` then solves these runs and keeps them as the result of `run_solver`. That path plays no transport run.
 ** write_config(path)[source]**: Write the configuration of the lab, its changes applied, as a TOML file.
 ** property config: HydroModPyConfig[source]**: A frozen copy of the configuration of the project with the changes of the lab.
@@ -25375,7 +25403,7 @@ Examples
 ** property name: str[source]**: Name of the session directory, `<case>[_vN]`.
 ** property phases: list[PhaseDescriptor][source]**: The phases of a staged search, by rank; empty for a single search.
 ** property sites: tuple[str, ...][source]**: The sites of the calibrated cases.
-** property status: Vocabulary object at 0x7801209d4f10>][source]**: running, completed, partial, aborted or failed.
+** property status: Vocabulary object at 0x79a8dfc3caf0>][source]**: running, completed, partial, aborted or failed.
 **Type:**: Where the search stands
 ** property trials: DataFrame[source]**: Every trial of the session, one row per trial and case. The columns are `TRIAL_COLUMNS`, then one column per searched parameter, named as in `[calibration.parameters]`, with the value the trial tried, empty in a phase that did not search it. A parameter named like a column of `TRIAL_COLUMNS` stays in `parameters` alone.
 ** property windows: dict[str, PeriodWindow][source]**: The periods of the search whose best the session holds, by name.
@@ -25572,7 +25600,7 @@ Catching a parent class catches its subclasses. The command line maps each class
 | `HMPY.E303` | `MeshRequestError` | `MeshError` | 1 | A mesh request or an engine name is malformed, before any engine builds it. | `mesh` | |
 | `HMPY.E400` | `SolverError` | `HydroModPyError` | 15 | Solver execution failure. | `solver` | `hmp.run()` |
 | `HMPY.E401` | `SolverDivergedError` | `SolverError` | 15 | Solver reported non-convergence. | `solver` | |
-| `HMPY.E402` | `SolverTimeoutError` | `SolverError` | 15 | Solver exceeded the configured wall-clock budget. | - | |
+| `HMPY.E402` | `SolverTimeoutError` | `SolverError` | 15 | Solver exceeded the configured wall-clock budget. | `solver` | |
 | `HMPY.E403` | `SolverBinaryError` | `SolverError` | 15 | Solver binary missing, unreadable, or crashed before producing output. | `solver` | |
 | `HMPY.E404` | `SolverMassBalanceError` | `SolverError` | 15 | Mass balance residual exceeds the acceptance threshold. | - | |
 | `HMPY.E405` | `SolverInputError` | `SolverError` | 15 | Invalid or inconsistent package data passed to the solver. | `solver` | |
@@ -30586,7 +30614,7 @@ The engine ignores `mesh.river_cell_size` and `mesh.river_band`, so a mesh finer
 
 ### Cleaning the lines
 
-Rivers, lake shores and geology contacts come from different sources, so they often miss each other by a few meters or carry tiny holes and repeated vertices. Before it computes any size, the planner cleans the domain and the families of `mesh.families`, at a tolerance of a tenth of a DEM pixel. It leaves a triangulation read from a file as it is. It drops the holes smaller than the square of the local cell size, and an island counts as a hole of its lake. It merges close vertices but keeps those another line holds, so a barrier laid on a shore stays on it. It cuts back a river or contact end that runs along another line, and it snaps a line end onto a line it almost touches. A barrier is never cut back, because its length is physical. The log and the mesh QA count each change.
+Rivers, lake shores and geology contacts come from different sources, so they often miss each other by a few meters or carry tiny holes and repeated vertices. The contacts of a vector geology map are first noded on a grid of one millimeter, because a reprojection moves a T corner a few nanometers off the edge it sits on, and the two zones then share only a point. Before it computes any size, the planner cleans the domain and the families of `mesh.families`, at a tolerance of a tenth of a DEM pixel. It leaves a triangulation read from a file as it is. It drops the holes smaller than the square of the local cell size, and an island counts as a hole of its lake. It merges close vertices but keeps those another line holds, so a barrier laid on a shore stays on it. It cuts back a river or contact end that runs along another line, and it snaps a line end onto a line it almost touches. A barrier is never cut back, because its length is physical. The log and the mesh QA count each change.
 
 The delineated catchment is the outline of a pixel mask, so it is a staircase. The planner smooths it once, before the size field and the families read it. It does so for the `triangle` and `voronoi` engines, and only where the mesh follows the outline. That is the case with `mesh.families.watershed_boundary` at `face`, or when `geographic.domain_extent` makes the domain the catchment or its buffer. The planner cuts each corner of a step at half a pixel, then simplifies the line with a tolerance of half a pixel (Douglas-Peucker). No point of the new outline lies more than one pixel from the staircase, and the area moves by a few thousandths. A corner between two edges longer than two pixels belongs to the shape and stays. The end of a river, the end of a barrier and a vertex of a lake shore that touch the outline stay on it, so the outlet keeps its place. A box, the `regular` engine, a triangulation read from a file and a catchment that the mesh does not follow keep their outline. If the smoothed polygon is not valid, the outline stays a staircase and the notes say so. The declared outlet counts as a contact of the outline, like a river end, so it stays on the outline when it lies within a tenth of a pixel of it.
 
@@ -34451,7 +34479,7 @@ For every check the page gives the reference and its equations, the threshold wi
 
 The measures come from a results snapshot committed next to this page, `docs/source/theory/validation_results.json`. When the site is deployed, the results the nightly jobs uploaded for the branch, if any, replace older ones. Each case gives the date and commit of the run its numbers come from. “When the checks run” below lists the jobs, read from the workflow files, and the checks that no job runs.
 
-57 test files, 94 test functions, 38 benchmark cases. The results snapshot holds 342 test results from 6 runs (2026-10-13 to 2026-11-30): 342 pass.
+57 test files, 94 test functions, 38 benchmark cases. The results snapshot holds 346 test results from 3 runs (2026-10-13 to 2026-12-03): 344 pass, 2 fail.
 
 ## When the checks run
 
@@ -34462,7 +34490,7 @@ Read from `.github/workflows/`. A job runs a file when one of its paths holds it
 | Nightly / validation PETSc `ci-nightly-petsc.yml` | every day at 05:30 UTC on main, dev | `tests/validation/` with `-m "petsc"` | yes |
 | Nightly / validation no PETSc `ci-nightly.yml` | every day at 05:00 UTC on main, dev | `tests/validation/` with `-m "not petsc"` | no |
 | Weekly / Cross Platform `ci-weekly.yml` | every Sunday at 05:00 UTC | `tests/validation/analytical/` with `-m "not petsc"` | no |
-| Weekly / Windows server path and two processes `ci-weekly.yml` | every Sunday at 05:00 UTC | `tests/` with `-m "windows"` | no |
+| Weekly / Windows server path and two processes `ci-weekly.yml` | every Sunday at 05:00 UTC | `tests/``"$RUNNER_TEMP/p"` with `-m "windows"` | no |
 | Tests / fast marker `main-ci.yml` | on every push to main, dev; on every pull request | `tests` with `-m "fast and not whitebox"` | no |
 | Tests / fast marker `main-ci.yml` | on every push to main, dev; on every pull request | `tests` with `-m "fast and whitebox"` | no |
 | Solver / PETSc smoke Linux `petsc-smoke.yml` | every Monday at 04:17 UTC; on every push to main, dev that touches listed paths; on every pull request that touches listed paths | `tests/unit/solver/boussinesq/test_catalog.py``tests/unit/validation/test_dupuit_fixed_head_petsc_alias.py``tests/validation/analytical/steady/test_dupuit_fixed_head_petsc_1d.py``tests/validation/numerical/transient/test_boussinesq_drying_petsc.py``tests/validation/numerical/transient/test_boussinesq_hillslope_recharge_pulse_overflow_petsc.py` | yes |
@@ -34477,13 +34505,13 @@ under 0.1 % of the scale 0.1 to 1 % 1 to 5 % 5 % and over ✗ beyond the thresho
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Closed-form solutions, steady state |
 | Steady Boussinesq circular-island piecewise-K case | 1.1 % | 1.1 % | 2.2 % | 4.6 % gap | 0.92 % | 0.92 % | - |
-| Steady Boussinesq divide piecewise-K case | 0.41 % | 0.39 % | 0.58 % | 0.86 % gap | < 0.01 % | < 0.01 % | - |
-| Steady Boussinesq fixed-head piecewise-K case | 0.071 % | 0.070 % | 0.085 % | 0.38 % gap | < 0.01 % | < 0.01 % | - |
+| Steady Boussinesq divide piecewise-K case | 0.41 % | 0.39 % | 0.58 % | 0.84 % gap | < 0.01 % | < 0.01 % | - |
+| Steady Boussinesq fixed-head piecewise-K case | 0.071 % | 0.070 % | 0.085 % | 0.39 % gap | < 0.01 % | < 0.01 % | - |
 | Steady Boussinesq hillslope-interception benchmark | 0.25 % | 0.25 % | 0.076 % | 0.15 % | 0.25 % | 0.27 % | - |
 | Steady sloping-substratum constant-thickness case | < 0.01 % | < 0.01 % | < 0.01 % | 0.14 % gap | < 0.01 % | < 0.01 % | - |
 | Steady sloping-substratum fixed-head case | 0.15 % | 0.15 % | 0.16 % | 0.16 % | < 0.01 % | < 0.01 % | - |
 | Steady sloping-substratum uniform-recharge case | 0.19 % | 0.19 % | 0.21 % | 0.19 % | < 0.01 % | < 0.01 % | - |
-| Steady Boussinesq recharge piecewise-K case | 0.37 % | 0.35 % | 0.67 % | 0.96 % gap | 0.023 % | 0.023 % | - |
+| Steady Boussinesq recharge piecewise-K case | 0.37 % | 0.35 % | 0.67 % | 0.97 % gap | 0.023 % | 0.023 % | - |
 | Steady circular-island 2D case using the ocean boundary condition | 1.8 % | 1.8 % | 3.1 % | 2.2 % gap | 0.82 % | 0.82 % | - |
 | Steady Dupuit 1D case with west-side divide and east-side river | 0.36 % | 0.33 % | 0.38 % | 0.23 % | < 0.01 % | < 0.01 % | - |
 | Steady Dupuit fixed-head case against its analytical profile | 0.11 % | 0.11 % | 0.13 % | 0.15 % | < 0.01 % | < 0.01 % | - |
@@ -34502,14 +34530,14 @@ under 0.1 % of the scale 0.1 to 1 % 1 to 5 % 5 % and over ✗ beyond the thresho
 | Deep-aquifer Brutsaert recession benchmark | 0.57 % | 0.61 % | 0.32 % | 2.0 % gap | 0.54 % | 0.54 % | - |
 | Check the Brutsaert recession laws against a fine Dupuit solution of the same strip | n/a | n/a | n/a | n/a | n/a | n/a | pass |
 | MODFLOW 6 GWT first-order decay against its closed form | n/a | 0.27 % | n/a | n/a | n/a | n/a | - |
-| Growth of a groundwater mound under a rectangle of recharge against Hantush (1967) | 0.21 % | 0.21 % | 0.19 % | 0.26 % | 0.14 % | 0.18 % | - |
-| Transient unconfined pumping case against a late-time radial reference | 0.51 % | 0.51 % | 0.51 % | 1.1 % | 0.33 % | 0.56 % | - |
+| Growth of a groundwater mound under a rectangle of recharge against Hantush (1967) | 0.21 % | 0.21 % | 0.26 % ▲ | 0.26 % | ✗ | ✗ | - |
+| Transient unconfined pumping case against a late-time radial reference | 0.51 % | 0.51 % | 0.57 % | 1.1 % | 0.33 % | 0.56 % | - |
 | Propagation of a tide into an unconfined strip against the Ferris solution | 1.1 % | 1.1 % | 1.1 % | 1.4 % | 0.72 % | 1.1 % | - |
-| Linearized unconfined transient cases against their analytical references | 4.2 % | 4.6 % | 4.6 % | 4.6 % | 1.4 % | 4.6 % | - |
+| Linearized unconfined transient cases against their analytical references | 4.4 % | 4.7 % | 4.7 % | 4.7 % | 1.4 % | 4.7 % | - |
 | MODFLOW 6 PRT particle paths in a uniform velocity field | n/a | < 0.01 % | 0.025 % | < 0.01 % | n/a | n/a | - |
-| Stream depletion of a well pumping beside a stream held at a fixed head | 0.50 % | 0.50 % | 0.78 % | 0.39 % | 0.87 % | 0.87 % | - |
+| Stream depletion of a well pumping beside a stream held at a fixed head | 0.50 % | 0.50 % | 0.40 % ▼ | 0.39 % | 0.87 % | 0.87 % | - |
 | Time steps inside a stress period against a closed-form step response | pass | pass | n/a | n/a | pass | pass | pass |
-| The linear reservoir against the RK4 reference, played once | n/a | n/a | n/a | n/a | n/a | n/a | not measured |
+| The linear reservoir against the RK4 reference, played once | n/a | n/a | n/a | n/a | n/a | n/a | < 0.01 % |
 | MODFLOW 6 alone against a closed form |
 | Hantush-Jacob (1955) leaky-aquifer benchmark against MODFLOW 6 and MODFLOW-NWT | 0.81 % | 0.81 % | 0.61 % | 1.3 % | n/a | n/a | - |
 | Ogata-Banks (1961) 1D advection-dispersion benchmark against MODFLOW 6 GWT | n/a | 2.2 % | 2.7 % | 2.5 % | n/a | n/a | - |
@@ -34567,13 +34595,13 @@ Last measurement
 | Radial head-profile max abs error | 0.0546 m | < 0.11 m | 50% | 2.2% / 4.4% |
 | Azimuthal spread | 0.0817 m | < 0.17 m | 48% | 3.3% / 6.8% |
 | Minimum land freeboard | 0.91 m | >= 0.45 m | 49% | 36.2% / 17.9% |
-| modflow6_irregular_tri pass | Radial head-profile RMSE | 0.0541 m | < 0.35 m | 15% | 2.2% / 13.9% |
+| modflow6_irregular_tri pass | Radial head-profile RMSE | 0.054 m | < 0.35 m | 15% | 2.2% / 13.9% |
 | Radial head-profile max abs error | 0.118 m | < 0.7 m | 17% | 4.7% / 27.9% |
 | Azimuthal spread | 0.118 m | < 0.35 m | 34% | 4.7% / 13.9% |
 | Minimum land freeboard | 0.922 m | >= 0.1 m | 11% | 36.7% / 4.0% |
 | modflow6_voronoi pass, known gap | Radial head-profile RMSE | 0.12 m | < 0.133 m | 91% | 4.6% / 5.1% |
 | Radial head-profile max abs error | 0.173 m | < 0.19 m | 91% | 6.6% / 7.2% |
-| Azimuthal spread | 5.23e-05 m | < 0.00011 m | 48% | 0.0% / 0.0% |
+| Azimuthal spread | 4e-06 m | < 0.00011 m | 4% | 0.0% / 0.0% |
 | Minimum land freeboard | 1.99 m | >= 1.78 m | 90% | 75.5% / 67.7% |
 | boussinesq pass | Radial head-profile RMSE | 0.0236 m | < 0.048 m | 49% | 0.9% / 1.9% |
 | Radial head-profile max abs error | 0.0313 m | < 0.063 m | 50% | 1.2% / 2.5% |
@@ -34583,8 +34611,12 @@ Last measurement
 | Radial head-profile max abs error | 0.0313 m | < 0.063 m | 50% | 1.2% / 2.5% |
 | Azimuthal spread | 0.0436 m | < 0.088 m | 50% | 1.7% / 3.4% |
 | Minimum land freeboard | 1.96 m | >= 0.98 m | 50% | 76.4% / 38.2% |
+| modflow6_voronoi_generated pass | Radial head-profile RMSE | 0.0614 m | < 0.123 m | 50% | 2.4% / 4.9% |
+| Radial head-profile max abs error | 0.0999 m | < 0.2 m | 50% | 4.0% / 7.9% |
+| Azimuthal spread | 0.0626 m | < 0.126 m | 50% | 2.5% / 5.0% |
+| Minimum land freeboard | 0.282 m | >= 0.14 m | 50% | 11.1% / 5.5% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.51 to 2.63 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.51 to 2.63 m.
 
 Head profile, head
 referenceNWTMF6MF6 triangles
@@ -34594,6 +34626,9 @@ referenceMF6 Voronoi
 
 Head profile, head
 referenceBoussinesqBoussinesq default
+
+Head profile, head
+referencemodflow6_voronoi_generated
 
 Head error in plan view, simulated minus reference, one scale for all panels; blank cells are sea or inactive.
 
@@ -34657,8 +34692,8 @@ Last measurement
 | modflow6_irregular_tri pass | Head-profile RMSE | 0.012 m | < 0.024 m | 50% | 0.6% / 1.2% |
 | Head-profile max abs error | 0.0171 m | < 0.035 m | 49% | 0.8% / 1.7% |
 | Cross-row head spread | 8.88e-16 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass, known gap | Head-profile RMSE | 0.0175 m | < 0.0193 m | 91% | 0.9% / 0.9% |
-| Head-profile max abs error | 0.0279 m | < 0.0307 m | 91% | 1.4% / 1.5% |
+| modflow6_voronoi pass, known gap | Head-profile RMSE | 0.017 m | < 0.0193 m | 88% | 0.8% / 0.9% |
+| Head-profile max abs error | 0.0274 m | < 0.0307 m | 89% | 1.3% / 1.5% |
 | Cross-row head spread | 8.88e-16 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | boussinesq pass | Head-profile RMSE | 6.75e-05 m | < 0.00014 m | 48% | 0.0% / 0.0% |
 | Head-profile max abs error | 0.000109 m | < 0.00022 m | 50% | 0.0% / 0.0% |
@@ -34667,7 +34702,7 @@ Last measurement
 | Head-profile max abs error | 0.000109 m | < 0.00022 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 0 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.04 to 2.05 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.04 to 2.05 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -34725,9 +34760,9 @@ Last measurement
 | Cross-row head spread | 1.03e-06 m | < 1e-05 m | 10% | 0.0% / 0.0% |
 | modflow6_irregular_tri pass | Head-profile RMSE | 0.00422 m | < 0.0085 m | 50% | 0.1% / 0.2% |
 | Head-profile max abs error | 0.0119 m | < 0.024 m | 50% | 0.2% / 0.5% |
-| Cross-row head spread | 8.88e-16 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass, known gap | Head-profile RMSE | 0.0187 m | < 0.021 m | 89% | 0.4% / 0.4% |
-| Head-profile max abs error | 0.0459 m | < 0.051 m | 90% | 0.9% / 1.0% |
+| Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
+| modflow6_voronoi pass, known gap | Head-profile RMSE | 0.0193 m | < 0.021 m | 92% | 0.4% / 0.4% |
+| Head-profile max abs error | 0.0461 m | < 0.051 m | 90% | 0.9% / 1.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | boussinesq pass | Head-profile RMSE | 4.88e-05 m | < 9.8e-05 m | 50% | 0.0% / 0.0% |
 | Head-profile max abs error | 0.000109 m | < 0.00022 m | 49% | 0.0% / 0.0% |
@@ -34736,7 +34771,7 @@ Last measurement
 | Head-profile max abs error | 0.000109 m | < 0.00022 m | 49% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.94 to 5 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.94 to 5 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -34791,16 +34826,16 @@ Last measurement
 | Head-profile max abs error | 0.00855 m | < 0.017 m | 50% | 0.3% / 0.6% |
 | Interception x error | 3.4 m | < 6.8 m | 50% | 127.6% / 255.3% |
 | Maximum positive clearance above topography | 0.000388 m | < 0.00078 m | 50% | 0.0% / 0.0% |
-| Cross-row head spread | 2.29e-09 m | < 5e-09 m | 46% | 0.0% / 0.0% |
+| Cross-row head spread | 1.37e-09 m | < 5e-09 m | 27% | 0.0% / 0.0% |
 | modflow6_irregular_tri pass | Head-profile RMSE | 0.00201 m | < 0.0041 m | 49% | 0.1% / 0.2% |
 | Head-profile max abs error | 0.00298 m | < 0.006 m | 50% | 0.1% / 0.2% |
 | Interception x error | 3.4 m | < 6.8 m | 50% | 128.0% / 256.1% |
 | Maximum positive clearance above topography | 0.000407 m | < 0.00082 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass | Head-profile RMSE | 0.00403 m | < 0.0081 m | 50% | 0.2% / 0.3% |
+| modflow6_voronoi pass | Head-profile RMSE | 0.00403 m | < 0.00806 m | 50% | 0.2% / 0.3% |
 | Head-profile max abs error | 0.00525 m | < 0.0105 m | 50% | 0.2% / 0.4% |
 | Interception x error | 3.4 m | < 6.8 m | 50% | 127.6% / 255.2% |
-| Maximum positive clearance above topography | 0.00236 m | < 0.0048 m | 49% | 0.1% / 0.2% |
+| Maximum positive clearance above topography | 0.00236 m | < 0.00473 m | 50% | 0.1% / 0.2% |
 | Cross-row head spread | 8.88e-16 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | boussinesq pass | Head-profile RMSE | 0.00655 m | < 0.013 m | 50% | 0.2% / 0.5% |
 | Head-profile max abs error | 0.0375 m | < 0.075 m | 50% | 1.4% / 2.8% |
@@ -34813,7 +34848,7 @@ Last measurement
 | Maximum positive clearance above topography | 0 m | < 1e-06 m | 0% | 0.0% / 0.0% |
 | Cross-row head spread | 1.95e-07 m | < 4e-07 m | 49% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.66 to 2.66 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.66 to 2.66 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -34877,7 +34912,7 @@ Last measurement
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | modflow6_voronoi pass, known gap | Head-profile RMSE | 0.00708 m | < 0.0078 m | 91% | 0.1% / 0.2% |
 | Head-profile max abs error | 0.0149 m | < 0.0165 m | 90% | 0.3% / 0.3% |
-| Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
+| Cross-row head spread | 1.78e-15 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | boussinesq pass | Head-profile RMSE | 4.48e-07 m | < 9e-07 m | 50% | 0.0% / 0.0% |
 | Head-profile max abs error | 6.32e-07 m | < 1.3e-06 m | 49% | 0.0% / 0.0% |
 | Cross-row head spread | 1.78e-15 m | < 1e-08 m | 0% | 0.0% / 0.0% |
@@ -34885,7 +34920,7 @@ Last measurement
 | Head-profile max abs error | 6.32e-07 m | < 1.3e-06 m | 49% | 0.0% / 0.0% |
 | Cross-row head spread | 1.78e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.95 to 5 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.95 to 5 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -34941,7 +34976,7 @@ Last measurement
 | modflow6_irregular_tri pass | Head-profile RMSE | 0.0157 m | < 0.032 m | 49% | 0.2% / 0.3% |
 | Head-profile max abs error | 0.0236 m | < 0.048 m | 49% | 0.2% / 0.5% |
 | Cross-row head spread | 1.78e-15 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass | Head-profile RMSE | 0.0154 m | < 0.031 m | 50% | 0.2% / 0.3% |
+| modflow6_voronoi pass | Head-profile RMSE | 0.0154 m | < 0.0308 m | 50% | 0.2% / 0.3% |
 | Head-profile max abs error | 0.028 m | < 0.056 m | 50% | 0.3% / 0.6% |
 | Cross-row head spread | 1.78e-15 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | boussinesq pass | Head-profile RMSE | 8.47e-05 m | < 0.00017 m | 50% | 0.0% / 0.0% |
@@ -34951,7 +34986,7 @@ Last measurement
 | Head-profile max abs error | 0.000295 m | < 0.0006 m | 49% | 0.0% / 0.0% |
 | Cross-row head spread | 1.78e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 9.84 to 10 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 9.84 to 10 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -35006,8 +35041,8 @@ Last measurement
 | modflow6_irregular_tri pass | Head-profile RMSE | 0.0207 m | < 0.042 m | 49% | 0.2% / 0.4% |
 | Head-profile max abs error | 0.031 m | < 0.062 m | 50% | 0.3% / 0.6% |
 | Cross-row head spread | 1.78e-15 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass | Head-profile RMSE | 0.0184 m | < 0.037 m | 50% | 0.2% / 0.4% |
-| Head-profile max abs error | 0.0292 m | < 0.059 m | 49% | 0.3% / 0.6% |
+| modflow6_voronoi pass | Head-profile RMSE | 0.0184 m | < 0.0368 m | 50% | 0.2% / 0.4% |
+| Head-profile max abs error | 0.0292 m | < 0.0585 m | 50% | 0.3% / 0.6% |
 | Cross-row head spread | 1.78e-15 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | boussinesq pass | Head-profile RMSE | 0.000117 m | < 0.00024 m | 49% | 0.0% / 0.0% |
 | Head-profile max abs error | 0.000423 m | < 0.00085 m | 50% | 0.0% / 0.0% |
@@ -35016,7 +35051,7 @@ Last measurement
 | Head-profile max abs error | 0.000423 m | < 0.00085 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 1.78e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 9.82 to 10 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 9.82 to 10 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -35075,8 +35110,8 @@ Last measurement
 | modflow6_irregular_tri pass | Head-profile RMSE | 0.00764 m | < 0.016 m | 48% | 0.7% / 1.4% |
 | Head-profile max abs error | 0.0147 m | < 0.03 m | 49% | 1.3% / 2.6% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass, known gap | Head-profile RMSE | 0.0112 m | < 0.0124 m | 91% | 1.0% / 1.1% |
-| Head-profile max abs error | 0.024 m | < 0.0265 m | 91% | 2.1% / 2.3% |
+| modflow6_voronoi pass, known gap | Head-profile RMSE | 0.0113 m | < 0.0124 m | 91% | 1.0% / 1.1% |
+| Head-profile max abs error | 0.0246 m | < 0.0265 m | 93% | 2.1% / 2.3% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | boussinesq pass | Head-profile RMSE | 0.000262 m | < 0.00053 m | 49% | 0.0% / 0.0% |
 | Head-profile max abs error | 0.000489 m | < 0.00098 m | 50% | 0.0% / 0.1% |
@@ -35085,7 +35120,7 @@ Last measurement
 | Head-profile max abs error | 0.000489 m | < 0.00098 m | 50% | 0.0% / 0.1% |
 | Cross-row head spread | 0 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.13 to 1.17 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.13 to 1.17 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesBoussinesqBoussinesq default
@@ -35151,9 +35186,9 @@ Last measurement
 | Radial head-profile max abs error | 0.169 m | < 0.5 m | 34% | 6.1% / 17.9% |
 | Azimuthal spread | 0.18 m | < 0.25 m | 72% | 6.5% / 9.0% |
 | Minimum land freeboard | 0.707 m | >= 0.1 m | 14% | 25.3% / 3.6% |
-| modflow6_voronoi pass, known gap | Radial head-profile RMSE | 0.0669 m | < 0.074 m | 90% | 2.2% / 2.5% |
+| modflow6_voronoi pass, known gap | Radial head-profile RMSE | 0.067 m | < 0.074 m | 91% | 2.2% / 2.5% |
 | Radial head-profile max abs error | 0.0803 m | < 0.089 m | 90% | 2.7% / 3.0% |
-| Azimuthal spread | 9.88e-05 m | < 0.0002 m | 49% | 0.0% / 0.0% |
+| Azimuthal spread | 4.67e-06 m | < 0.0002 m | 2% | 0.0% / 0.0% |
 | Minimum land freeboard | 1.9 m | >= 1.7 m | 90% | 63.1% / 56.5% |
 | boussinesq pass | Radial head-profile RMSE | 0.0238 m | < 0.048 m | 50% | 0.8% / 1.7% |
 | Radial head-profile max abs error | 0.0325 m | < 0.066 m | 49% | 1.1% / 2.3% |
@@ -35164,7 +35199,7 @@ Last measurement
 | Azimuthal spread | 0.0547 m | < 0.11 m | 50% | 1.9% / 3.8% |
 | Minimum land freeboard | 1.9 m | >= 0.95 m | 50% | 65.9% / 32.9% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.79 to 3.01 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 2.79 to 3.01 m.
 
 Head profile, head
 referenceNWTMF6MF6 triangles
@@ -35232,17 +35267,17 @@ Last measurement
 | modflow6_irregular_tri pass | Head-profile RMSE | 0.00593 m | < 0.012 m | 49% | 0.4% / 0.8% |
 | Head-profile max abs error | 0.00748 m | < 0.015 m | 50% | 0.5% / 1.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass | Head-profile RMSE | 0.00356 m | < 0.0072 m | 50% | 0.2% / 0.5% |
-| Head-profile max abs error | 0.00987 m | < 0.02 m | 49% | 0.6% / 1.3% |
+| modflow6_voronoi pass | Head-profile RMSE | 0.00356 m | < 0.00713 m | 50% | 0.2% / 0.5% |
+| Head-profile max abs error | 0.00987 m | < 0.0198 m | 50% | 0.6% / 1.3% |
 | Cross-row head spread | 8.88e-16 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | boussinesq pass | Head-profile RMSE | 3.34e-05 m | < 6.7e-05 m | 50% | 0.0% / 0.0% |
 | Head-profile max abs error | 5.51e-05 m | < 0.00012 m | 46% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 | boussinesq_local pass | Head-profile RMSE | 3.34e-05 m | < 6.7e-05 m | 50% | 0.0% / 0.0% |
 | Head-profile max abs error | 5.51e-05 m | < 0.00012 m | 46% | 0.0% / 0.0% |
-| Cross-row head spread | 5.84e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
+| Cross-row head spread | 6.2e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.56 to 1.57 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.56 to 1.57 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -35297,17 +35332,17 @@ Last measurement
 | modflow6_irregular_tri pass | Head-profile RMSE | 0.00626 m | < 0.013 m | 48% | 0.1% / 0.3% |
 | Head-profile max abs error | 0.00895 m | < 0.018 m | 50% | 0.2% / 0.4% |
 | Cross-row head spread | 8.88e-16 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass | Head-profile RMSE | 0.00727 m | < 0.015 m | 48% | 0.1% / 0.3% |
-| Head-profile max abs error | 0.0176 m | < 0.036 m | 49% | 0.4% / 0.7% |
+| modflow6_voronoi pass | Head-profile RMSE | 0.00727 m | < 0.0146 m | 50% | 0.1% / 0.3% |
+| Head-profile max abs error | 0.0176 m | < 0.0352 m | 50% | 0.4% / 0.7% |
 | Cross-row head spread | 8.88e-16 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | boussinesq pass | Head-profile RMSE | 4.07e-05 m | < 8.2e-05 m | 50% | 0.0% / 0.0% |
 | Head-profile max abs error | 9.91e-05 m | < 0.0002 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 | boussinesq_local pass | Head-profile RMSE | 4.07e-05 m | < 8.2e-05 m | 50% | 0.0% / 0.0% |
 | Head-profile max abs error | 9.91e-05 m | < 0.0002 m | 50% | 0.0% / 0.0% |
-| Cross-row head spread | 1.59e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
+| Cross-row head spread | 8.88e-16 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.92 to 5 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.92 to 5 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -35371,7 +35406,7 @@ Last measurement
 | Head-profile max abs error | 9.91e-05 m | < 0.0002 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.95 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.95 m.
 
 Head profile, head
 referencerunpetsc_complementaritypetsc_partition
@@ -35411,9 +35446,9 @@ Last measurement
 | --- | --- | --- | --- | --- | --- |
 | Conductivity alone moves the mask but not the discharge [boussinesq_k_only] pass | Drain-outflow drift when K alone doubles | 5.84e-07 | < 1.2e-06 | 49% | |
 | Conductivity alone moves the mask but not the discharge [boussinesq_local_k_only] pass | Drain-outflow drift when K alone doubles | 0.000236 | < 0.0005 | 47% | |
-| Conductivity alone moves the mask but not the discharge [modflow6_irregular_tri_k_only] pass | Drain-outflow drift when K alone doubles | 1.08e-09 | < 3e-09 | 36% | |
-| Conductivity alone moves the mask but not the discharge [modflow6_k_only] pass | Drain-outflow drift when K alone doubles | 5.04e-07 | < 0.0001 | 1% | |
-| Conductivity alone moves the mask but not the discharge [modflow6_voronoi_k_only] pass | Drain-outflow drift when K alone doubles | 3.73e-09 | < 8e-09 | 47% | |
+| Conductivity alone moves the mask but not the discharge [modflow6_irregular_tri_k_only] pass | Drain-outflow drift when K alone doubles | 1.03e-09 | < 3e-09 | 34% | |
+| Conductivity alone moves the mask but not the discharge [modflow6_k_only] pass | Drain-outflow drift when K alone doubles | 7.95e-07 | < 0.0001 | 1% | |
+| Conductivity alone moves the mask but not the discharge [modflow6_voronoi_k_only] pass | Drain-outflow drift when K alone doubles | 3.35e-09 | < 8e-09 | 42% | |
 | Conductivity alone moves the mask but not the discharge [modflow_nwt_k_only] pass | Drain-outflow drift when K alone doubles | 1.32e-08 | < 3e-08 | 44% | |
 | Every declared scenario is exercised pass | no metric recorded; the asserts of the test decide |
 | Seepage limit matches the closed form [modflow_nwt] pass | modflow_nwt seepage-limit position error | 0 m | < 3.4 m | 0% | 0.0% / 60.6% |
@@ -35422,8 +35457,8 @@ Last measurement
 | modflow6 head-profile max abs error | 0.0082 m | < 0.02 m | 41% | 0.1% / 0.4% |
 | Seepage limit matches the closed form [modflow6_irregular_tri] pass | modflow6_irregular_tri seepage-limit position error | 0 m | < 3.4 m | 0% | 0.0% / 60.9% |
 | modflow6_irregular_tri head-profile max abs error | 0.00473 m | < 0.012 m | 39% | 0.1% / 0.2% |
-| Seepage limit matches the closed form [modflow6_voronoi] pass | modflow6_voronoi seepage-limit position error | 0 m | < 3.4 m | 0% | 0.0% / 60.7% |
-| modflow6_voronoi head-profile max abs error | 0.00862 m | < 0.025 m | 34% | 0.2% / 0.4% |
+| Seepage limit matches the closed form [modflow6_voronoi] pass | modflow6_voronoi seepage-limit position error | 0 m | < 3.34 m | 0% | 0.0% / 59.7% |
+| modflow6_voronoi head-profile max abs error | 0.00862 m | < 0.0247 m | 35% | 0.2% / 0.4% |
 | Seepage limit matches the closed form [boussinesq] pass | boussinesq seepage-limit position error | 0 m | < 3.4 m | 0% | 0.0% / 60.6% |
 | boussinesq head-profile max abs error | 0.000208 m | < 0.00042 m | 50% | 0.0% / 0.0% |
 | Seepage limit matches the closed form [boussinesq_local] pass | boussinesq_local seepage-limit position error | 0 m | < 3.4 m | 0% | 0.0% / 60.6% |
@@ -35452,12 +35487,12 @@ Last measurement
 | modflow6_scaled_down head-profile max abs error | 0.00807 m | < 0.02 m | 40% | 0.1% / 0.4% |
 | Seepage limit matches the closed form [modflow6_scaled_up] pass | modflow6_scaled_up seepage-limit position error | 0 m | < 10 m | 0% | 0.0% / 178.4% |
 | modflow6_scaled_up head-profile max abs error | 0.0082 m | < 0.02 m | 41% | 0.1% / 0.4% |
-| Seepage limit matches the closed form [modflow6_voronoi_k_only] pass | modflow6_voronoi_k_only seepage-limit position error | 1.67 m | < 3.4 m | 49% | 36.5% / 74.5% |
-| modflow6_voronoi_k_only head-profile max abs error | 0.0123 m | < 0.025 m | 49% | 0.3% / 0.5% |
-| Seepage limit matches the closed form [modflow6_voronoi_scaled_down] pass | modflow6_voronoi_scaled_down seepage-limit position error | 0 m | < 3.4 m | 0% | 0.0% / 60.7% |
-| modflow6_voronoi_scaled_down head-profile max abs error | 0.00862 m | < 0.025 m | 34% | 0.2% / 0.4% |
-| Seepage limit matches the closed form [modflow6_voronoi_scaled_up] pass | modflow6_voronoi_scaled_up seepage-limit position error | 0 m | < 3.4 m | 0% | 0.0% / 60.7% |
-| modflow6_voronoi_scaled_up head-profile max abs error | 0.00862 m | < 0.025 m | 34% | 0.2% / 0.4% |
+| Seepage limit matches the closed form [modflow6_voronoi_k_only] pass | modflow6_voronoi_k_only seepage-limit position error | 1.67 m | < 3.34 m | 50% | 36.5% / 73.2% |
+| modflow6_voronoi_k_only head-profile max abs error | 0.0123 m | < 0.0247 m | 50% | 0.3% / 0.5% |
+| Seepage limit matches the closed form [modflow6_voronoi_scaled_down] pass | modflow6_voronoi_scaled_down seepage-limit position error | 0 m | < 3.34 m | 0% | 0.0% / 59.7% |
+| modflow6_voronoi_scaled_down head-profile max abs error | 0.00862 m | < 0.0247 m | 35% | 0.2% / 0.4% |
+| Seepage limit matches the closed form [modflow6_voronoi_scaled_up] pass | modflow6_voronoi_scaled_up seepage-limit position error | 0 m | < 3.34 m | 0% | 0.0% / 59.7% |
+| modflow6_voronoi_scaled_up head-profile max abs error | 0.00862 m | < 0.0247 m | 35% | 0.2% / 0.4% |
 | Seepage limit matches the closed form [modflow_nwt_k_only] pass | modflow_nwt_k_only seepage-limit position error | 1.67 m | < 3.4 m | 49% | 36.5% / 74.4% |
 | modflow_nwt_k_only head-profile max abs error | 0.0117 m | < 0.024 m | 49% | 0.3% / 0.5% |
 | Seepage limit matches the closed form [modflow_nwt_scaled_down] pass | modflow_nwt_scaled_down seepage-limit position error | 0 m | < 3.4 m | 0% | 0.0% / 60.6% |
@@ -35468,16 +35503,16 @@ Last measurement
 | Seepage mask and head are invariant in conductivity over recharge [boussinesq_local_scaled_up] pass | boussinesq_local_scaled_up water-table difference vs the reference scenario | 3.12e-09 m | < 4e-08 m | 8% | |
 | Seepage mask and head are invariant in conductivity over recharge [boussinesq_scaled_down] pass | boussinesq_scaled_down water-table difference vs the reference scenario | 8.88e-16 m | < 1e-12 m | 0% | |
 | Seepage mask and head are invariant in conductivity over recharge [boussinesq_scaled_up] pass | boussinesq_scaled_up water-table difference vs the reference scenario | 8.88e-16 m | < 1e-12 m | 0% | |
-| Seepage mask and head are invariant in conductivity over recharge [modflow6_irregular_tri_scaled_down] pass | modflow6_irregular_tri_scaled_down water-table difference vs the reference scenario | 1.75e-07 m | < 4e-07 m | 44% | |
-| Seepage mask and head are invariant in conductivity over recharge [modflow6_irregular_tri_scaled_up] pass | modflow6_irregular_tri_scaled_up water-table difference vs the reference scenario | 8.29e-11 m | < 4e-07 m | 0% | |
-| Seepage mask and head are invariant in conductivity over recharge [modflow6_scaled_down] pass | modflow6_scaled_down water-table difference vs the reference scenario | 0.000134 m | < 0.002 m | 7% | |
-| Seepage mask and head are invariant in conductivity over recharge [modflow6_scaled_up] pass | modflow6_scaled_up water-table difference vs the reference scenario | 6.02e-07 m | < 0.002 m | 0% | |
-| Seepage mask and head are invariant in conductivity over recharge [modflow6_voronoi_scaled_down] pass | modflow6_voronoi_scaled_down water-table difference vs the reference scenario | 1e-07 m | < 2e-07 m | 50% | |
-| Seepage mask and head are invariant in conductivity over recharge [modflow6_voronoi_scaled_up] pass | modflow6_voronoi_scaled_up water-table difference vs the reference scenario | 3.92e-09 m | < 2e-07 m | 2% | |
+| Seepage mask and head are invariant in conductivity over recharge [modflow6_irregular_tri_scaled_down] pass | modflow6_irregular_tri_scaled_down water-table difference vs the reference scenario | 2.24e-07 m | < 4e-07 m | 56% | |
+| Seepage mask and head are invariant in conductivity over recharge [modflow6_irregular_tri_scaled_up] pass | modflow6_irregular_tri_scaled_up water-table difference vs the reference scenario | 8.97e-11 m | < 4e-07 m | 0% | |
+| Seepage mask and head are invariant in conductivity over recharge [modflow6_scaled_down] pass | modflow6_scaled_down water-table difference vs the reference scenario | 0.000139 m | < 0.002 m | 7% | |
+| Seepage mask and head are invariant in conductivity over recharge [modflow6_scaled_up] pass | modflow6_scaled_up water-table difference vs the reference scenario | 1.26e-06 m | < 0.002 m | 0% | |
+| Seepage mask and head are invariant in conductivity over recharge [modflow6_voronoi_scaled_down] pass | modflow6_voronoi_scaled_down water-table difference vs the reference scenario | 9.93e-08 m | < 2e-07 m | 50% | |
+| Seepage mask and head are invariant in conductivity over recharge [modflow6_voronoi_scaled_up] pass | modflow6_voronoi_scaled_up water-table difference vs the reference scenario | 4.04e-09 m | < 2e-07 m | 2% | |
 | Seepage mask and head are invariant in conductivity over recharge [modflow_nwt_scaled_down] pass | modflow_nwt_scaled_down water-table difference vs the reference scenario | 4.77e-07 m | < 1e-06 m | 48% | |
 | Seepage mask and head are invariant in conductivity over recharge [modflow_nwt_scaled_up] pass | modflow_nwt_scaled_up water-table difference vs the reference scenario | 4.77e-07 m | < 1e-06 m | 48% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.55 to 5.61 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 4.55 to 5.61 m.
 
 Water table, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq defaultboussinesq_local_scaled_downboussinesq_local_scaled_upboussinesq_scaled_downboussinesq_scaled_upmodflow6_irregular_tri_scaled_downmodflow6_irregular_tri_scaled_upmodflow6_scaled_downmodflow6_scaled_upmodflow6_voronoi_scaled_downmodflow6_voronoi_scaled_upmodflow_nwt_scaled_downmodflow_nwt_scaled_up
@@ -35548,17 +35583,17 @@ Last measurement
 | modflow6_irregular_tri pass | Head-profile RMSE | 0.0077 m | < 0.016 m | 48% | 0.6% / 1.3% |
 | Head-profile max abs error | 0.011 m | < 0.022 m | 50% | 0.9% / 1.8% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass | Head-profile RMSE | 0.00448 m | < 0.009 m | 50% | 0.4% / 0.7% |
-| Head-profile max abs error | 0.0131 m | < 0.027 m | 48% | 1.1% / 2.2% |
+| modflow6_voronoi pass | Head-profile RMSE | 0.00448 m | < 0.00896 m | 50% | 0.4% / 0.7% |
+| Head-profile max abs error | 0.0131 m | < 0.0262 m | 50% | 1.1% / 2.1% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | boussinesq pass | Head-profile RMSE | 9.93e-05 m | < 0.0002 m | 50% | 0.0% / 0.0% |
 | Head-profile max abs error | 0.000146 m | < 0.0003 m | 49% | 0.0% / 0.0% |
 | Cross-row head spread | 0 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 | boussinesq_local pass | Head-profile RMSE | 9.93e-05 m | < 0.0002 m | 50% | 0.0% / 0.0% |
 | Head-profile max abs error | 0.000146 m | < 0.0003 m | 49% | 0.0% / 0.0% |
-| Cross-row head spread | 9.44e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
+| Cross-row head spread | 9.58e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.18 to 1.24 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.18 to 1.24 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesBoussinesqBoussinesq default
@@ -35613,11 +35648,11 @@ Last measurement
 | modflow6_voronoi pass | Distance of the observed order from 1 | 0.0312 | < 0.2 | 16% | |
 | boussinesq pass | Distance of the observed order from 2 | 0.071 | < 0.2 | 35% | |
 | boussinesq_local pass | Distance of the observed order from 2 | 0.071 | < 0.2 | 35% | |
-| modflow6_irregular_tri_no_newton pass | Distance of the observed order from 2 | 0.0356 | < 0.2 | 18% | |
+| modflow6_irregular_tri_no_newton pass | Distance of the observed order from 2 | 0.0877 | < 0.2 | 44% | |
 | modflow6_no_newton pass | Distance of the observed order from 2 | 0.051 | < 0.2 | 25% | |
 | modflow6_voronoi_no_newton pass | Distance of the observed order from 2 | 0.0741 | < 0.2 | 37% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log).
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Head RMSE against the cell size, head rmse, log scales
 reference of each runNWTMF6MF6 Voronoi
@@ -35708,7 +35743,7 @@ Last measurement
 | Head max abs error | 1.31e-08 m | < 2e-07 m | 7% | 0.0% / 0.0% |
 | End flow relative error | 1.47e-07 | < 4e-06 | 4% | |
 
-Measured on 2026-10-26, commit `d0f510b65` with uncommitted changes, version 2.0.0a5, a local run. The last column gives the measured value and the threshold as shares of the head drop across the strip in the window, 0.561 to 0.561 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head drop across the strip in the window, 0.561 to 0.561 m.
 
 Head across the strip at its middle, head
 referenceMF6
@@ -35778,7 +35813,7 @@ Last measurement
 | Head max abs error | 9.39e-09 m | < 2e-07 m | 5% | 0.0% / 0.0% |
 | End flow relative error | 3.49e-07 | < 4e-06 | 9% | |
 
-Measured on 2026-10-26, commit `d0f510b65` with uncommitted changes, version 2.0.0a5, a local run. The last column gives the measured value and the threshold as shares of the head drop over the depth of the window, 0.288 to 0.288 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head drop over the depth of the window, 0.288 to 0.288 m.
 
 Head against elevation at the middle of the section, head
 referenceMF6
@@ -35845,7 +35880,7 @@ Last measurement
 | Head-profile max abs error | 4.3e-06 m | < 8.6e-06 m | 50% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 0.397 to 0.4 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 0.397 to 0.4 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesq
@@ -35911,7 +35946,7 @@ Last measurement
 | Head-profile max abs error | 1.25e-05 m | < 2.6e-05 m | 48% | 0.0% / 0.0% |
 | Cross-row head spread | 8.88e-16 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.99 to 2 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference, 1.99 to 2 m.
 
 Head profile, head
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesq
@@ -35970,7 +36005,7 @@ Last measurement
 | Recharge volume error | 0 mm | < 1e-12 mm | 0% | |
 | Error on the day 95 % of the pulse has drained | 0.0213 d | <= 1 d | 2% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run. The last column gives the measured value and the threshold as shares of the peak recharge of the closed form, 2.38 to 15.5 mm/d.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the peak recharge of the closed form, 2.38 to 15.5 mm/d.
 
 Daily recharge after a 50 mm pulse, recharge
 reference2.0
@@ -36024,7 +36059,7 @@ Last measurement
 | Interception-trajectory max abs error | 0 m | < 5 m | 0% | 0.0% / 12.5% |
 | Trajectory reversal | 0 m | < 1e-06 m | 0% | 0.0% / 0.0% |
 | Maximum positive clearance above topography | 0 m | < 1e-06 m | 0% | 0.0% / 0.0% |
-| Cross-row head spread | 3.74e-09 m | < 1e-08 m | 37% | 0.0% / 0.0% |
+| Cross-row head spread | 3.75e-09 m | < 1e-08 m | 37% | 0.0% / 0.0% |
 | modflow6_irregular_tri pass | Onset-time error | 10 day | < 15 day | 67% | |
 | Interception-trajectory RMSE | 4.08 m | < 8.2 m | 50% | 13.6% / 27.3% |
 | Interception-trajectory max abs error | 10 m | < 15 m | 67% | 33.3% / 50.0% |
@@ -36050,7 +36085,7 @@ Last measurement
 | Maximum positive clearance above topography | 0 m | < 1e-06 m | 0% | 0.0% / 0.0% |
 | Cross-row head spread | 7.99e-09 m | < 1e-07 m | 8% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the travel of the reference front, 30 to 40 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the travel of the reference front, 30 to 40 m.
 
 Seepage front position, front position
 referenceNWTMF6
@@ -36116,18 +36151,18 @@ Last measurement
 | Cross-row head spread | 0 m | < 1e-05 m | 0% | |
 | Maximum positive discharge increment | 0 m3/s | < 1e-12 m3/s | 0% | 0.0% / 0.0% |
 | modflow6 pass | Recession coefficient relative error | 0.0404 | < 0.05 | 81% | |
-| Recession exponent error | 0.00167 | < 0.01 | 17% | |
+| Recession exponent error | 0.00164 | < 0.01 | 16% | |
 | Late relative discharge RMSE | 0.0329 | < 0.04 | 82% | |
 | Cross-row head spread | 4.46e-06 m | < 1e-05 m | 45% | |
 | Maximum positive discharge increment | 0 m3/s | < 1e-12 m3/s | 0% | 0.0% / 0.0% |
 | modflow6_irregular_tri pass | Recession coefficient relative error | 0.0231 | < 0.05 | 46% | |
-| Recession exponent error | 0.000942 | < 0.01 | 9% | |
+| Recession exponent error | 0.000947 | < 0.01 | 9% | |
 | Late relative discharge RMSE | 0.0188 | < 0.04 | 47% | |
 | Cross-row head spread | 3.33e-16 m | < 1e-05 m | 0% | |
 | Maximum positive discharge increment | 0 m3/s | < 1e-12 m3/s | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass | Recession coefficient relative error | 0.0202 | < 0.05 | 40% | |
-| Recession exponent error | 0.000702 | < 0.01 | 7% | |
-| Late relative discharge RMSE | 0.0165 | < 0.04 | 41% | |
+| modflow6_voronoi pass | Recession coefficient relative error | 0.0203 | < 0.0406 | 50% | |
+| Recession exponent error | 0.000782 | < 0.00157 | 50% | |
+| Late relative discharge RMSE | 0.0165 | < 0.033 | 50% | |
 | Cross-row head spread | 3.33e-16 m | < 1e-05 m | 0% | |
 | Maximum positive discharge increment | 0 m3/s | < 1e-12 m3/s | 0% | 0.0% / 0.0% |
 | boussinesq pass | Recession coefficient relative error | 0.00233 | < 0.0047 | 50% | |
@@ -36141,7 +36176,7 @@ Last measurement
 | Cross-row head spread | 3.33e-16 m | < 1e-06 m | 0% | |
 | Maximum positive discharge increment | 0 m3/s | < 1e-12 m3/s | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the initial discharge of the reference, 1.24e-05 to 1.42e-05 m3/s.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the initial discharge of the reference, 1.24e-05 to 1.42e-05 m3/s.
 
 Discharge at the outlet, discharge
 reference of each runNWTMF6
@@ -36231,10 +36266,10 @@ Last measurement
 | Late relative discharge RMSE | 0.00324 | < 0.015 | 22% | |
 | Cross-row head spread | 7.11e-15 m | < 1e-06 m | 0% | |
 | Maximum positive discharge increment | 0 m3/s | < 1e-12 m3/s | 0% | 0.0% / 0.0% |
-| modflow6_voronoi pass, known gap | Relative discharge RMSE | 0.000438 | < 0.0009 | 49% | |
-| Relative discharge max abs error | 0.000692 | < 0.0014 | 49% | |
+| modflow6_voronoi pass, known gap | Relative discharge RMSE | 0.000438 | < 0.000876 | 50% | |
+| Relative discharge max abs error | 0.000692 | < 0.00139 | 50% | |
 | Recession coefficient relative error | 0.00663 | < 0.0073 | 91% | |
-| Recession exponent error | 0.000349 | < 0.0007 | 50% | |
+| Recession exponent error | 0.000349 | < 0.000699 | 50% | |
 | Late relative discharge RMSE | 0.0195 | < 0.022 | 89% | |
 | Cross-row head spread | 7.11e-15 m | < 1e-09 m | 0% | |
 | Maximum positive discharge increment | 0 m3/s | < 1e-12 m3/s | 0% | 0.0% / 0.0% |
@@ -36250,10 +36285,10 @@ Last measurement
 | Recession coefficient relative error | 0.00312 | < 0.005 | 62% | |
 | Recession exponent error | 0.000271 | < 0.002 | 14% | |
 | Late relative discharge RMSE | 0.00537 | < 0.015 | 36% | |
-| Cross-row head spread | 4.46e-14 m | < 1e-06 m | 0% | |
+| Cross-row head spread | 5.41e-14 m | < 1e-06 m | 0% | |
 | Maximum positive discharge increment | 0 m3/s | < 1e-12 m3/s | 0% | 0.0% / 0.0% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the initial discharge of the reference, 0.000166 to 0.000169 m3/s.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the initial discharge of the reference, 0.000166 to 0.000169 m3/s.
 
 Discharge at the outlet, discharge
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
@@ -36306,7 +36341,7 @@ Last measurement
 | Linear series matches a fine deep strip with an unrecharged outlet strip pass | no metric recorded; the asserts of the test decide |
 | Nonlinear law matches a fine dupuit strip drained on one side pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation no PETSc, Weekly / Cross Platform. Jobs.
 
@@ -36339,7 +36374,7 @@ Last measurement
 | --- | --- | --- | --- | --- | --- |
 | - pass | Largest relative concentration error at 3 times | 0.00265 | < 0.01 | 27% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation no PETSc, Weekly / Cross Platform. Jobs.
 
@@ -36361,7 +36396,7 @@ File `tests/validation/analytical/transient/test_gwt_first_order_decay.py`. Mark
 
 ### Growth of a groundwater mound under a rectangle of recharge against Hantush (1967)
 
-pass end to endmodflow_nwtmodflow6modflow6_irregular_trimodflow6_voronoiboussinesqboussinesq_local
+fail end to endmodflow_nwtmodflow6modflow6_irregular_trimodflow6_voronoiboussinesqboussinesq_local
 
 Compared with: Hantush (1967) mound under a rectangle of uniform recharge, linearized with the mean saturated thickness `b = (hi + hm(t)) / 2` taken at the center `hm`, solved at each time; `S*` integrated with `scipy.integrate.quad_vec`. Carleton (2010, USGS SIR 2010-5102) gives the same form.
 
@@ -36372,16 +36407,8 @@ Last measurement
 
 | Variant | Metric | Measured | Threshold | Share used | Share of the signal |
 | --- | --- | --- | --- | --- | --- |
-| Recharge mound matches hantush boussinesq petsc [boussinesq] pass | Transect space-time RMSE | 0.00108 m | < 0.0022 m | 49% | 0.1% / 0.3% |
-| Transect space-time max abs error | 0.00469 m | < 0.0094 m | 50% | 0.6% / 1.2% |
-| Centre rise max abs error | 0.00221 m | < 0.0045 m | 49% | 0.3% / 0.6% |
-| Final transect RMSE | 0.00177 m | < 0.0036 m | 49% | 0.2% / 0.5% |
-| Final map max abs error | 0.00902 m | < 0.018 m | 50% | 1.2% / 2.4% |
-| Recharge mound matches hantush default engine [boussinesq_local] pass | Transect space-time RMSE | 0.00137 m | < 0.0028 m | 49% | 0.2% / 0.4% |
-| Transect space-time max abs error | 0.00462 m | < 0.0093 m | 50% | 0.6% / 1.2% |
-| Centre rise max abs error | 0.00445 m | < 0.0089 m | 50% | 0.6% / 1.2% |
-| Final transect RMSE | 0.00122 m | < 0.0025 m | 49% | 0.2% / 0.3% |
-| Final map max abs error | 0.0104 m | < 0.021 m | 50% | 1.4% / 2.8% |
+| Recharge mound matches hantush boussinesq petsc [boussinesq] fail | pydantic_core._pydantic_core.ValidationError: 4 validation errors for FlowConfig |
+| Recharge mound matches hantush default engine [boussinesq_local] fail | pydantic_core._pydantic_core.ValidationError: 4 validation errors for FlowConfig |
 | Recharge mound matches hantush modflow [modflow_nwt] pass | Transect space-time RMSE | 0.0016 m | < 0.0033 m | 49% | 0.2% / 0.4% |
 | Transect space-time max abs error | 0.00478 m | < 0.0096 m | 50% | 0.6% / 1.3% |
 | Centre rise max abs error | 0.00478 m | < 0.0096 m | 50% | 0.6% / 1.3% |
@@ -36392,24 +36419,24 @@ Last measurement
 | Centre rise max abs error | 0.00478 m | < 0.0096 m | 50% | 0.6% / 1.3% |
 | Final transect RMSE | 0.0013 m | < 0.0027 m | 48% | 0.2% / 0.4% |
 | Final map max abs error | 0.00542 m | < 0.011 m | 49% | 0.7% / 1.5% |
-| Recharge mound matches hantush modflow [modflow6_irregular_tri] pass | Transect space-time RMSE | 0.00143 m | < 0.0029 m | 49% | 0.2% / 0.4% |
-| Transect space-time max abs error | 0.00473 m | < 0.0095 m | 50% | 0.6% / 1.3% |
-| Centre rise max abs error | 0.00457 m | < 0.0092 m | 50% | 0.6% / 1.2% |
-| Final transect RMSE | 0.0012 m | < 0.0024 m | 50% | 0.2% / 0.3% |
-| Final map max abs error | 0.0104 m | < 0.021 m | 49% | 1.4% / 2.8% |
-| Recharge mound matches hantush modflow [modflow6_voronoi] pass | Transect space-time RMSE | 0.00199 m | < 0.004 m | 50% | 0.3% / 0.5% |
+| Recharge mound matches hantush modflow [modflow6_irregular_tri] pass | Transect space-time RMSE | 0.00196 m | < 0.0029 m | 67% | 0.3% / 0.4% |
+| Transect space-time max abs error | 0.00531 m | < 0.0095 m | 56% | 0.7% / 1.3% |
+| Centre rise max abs error | 0.00531 m | < 0.0092 m | 58% | 0.7% / 1.2% |
+| Final transect RMSE | 0.00183 m | < 0.0024 m | 76% | 0.2% / 0.3% |
+| Final map max abs error | 0.00392 m | < 0.021 m | 19% | 0.5% / 2.8% |
+| Recharge mound matches hantush modflow [modflow6_voronoi] pass | Transect space-time RMSE | 0.00199 m | < 0.00399 m | 50% | 0.3% / 0.5% |
 | Transect space-time max abs error | 0.00525 m | < 0.0105 m | 50% | 0.7% / 1.4% |
 | Centre rise max abs error | 0.00525 m | < 0.0105 m | 50% | 0.7% / 1.4% |
-| Final transect RMSE | 0.00202 m | < 0.0041 m | 49% | 0.3% / 0.5% |
+| Final transect RMSE | 0.00202 m | < 0.00404 m | 50% | 0.3% / 0.5% |
 | Final map max abs error | 0.0045 m | < 0.009 m | 50% | 0.6% / 1.2% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.752 to 0.752 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.752 to 0.752 m.
 
 Head profile at the last output time, head
-reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
+reference of each runNWTMF6MF6 trianglesMF6 Voronoi
 
 Head rise at the centre, head rise
-reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesqBoussinesq default
+reference of each runNWTMF6MF6 trianglesMF6 Voronoi
 
 Head error in plan view, simulated minus reference, one scale for all panels; blank cells are sea or inactive.
 
@@ -36480,18 +36507,18 @@ Last measurement
 | Final-time RMSE | 0.00534 m | < 0.011 m | 49% | 0.6% / 1.3% |
 | Final-time max abs error | 0.00972 m | < 0.02 m | 49% | 1.1% / 2.3% |
 | Azimuthal spread | 2.81e-07 m | < 1e-05 m | 3% | 0.0% / 0.0% |
-| Late time unconfined pumping 2d matches late time reference fast solvers [modflow6_irregular_tri] pass | Space-time RMSE | 0.00441 m | < 0.0089 m | 50% | 0.5% / 1.0% |
-| Space-time max abs error | 0.0145 m | < 0.029 m | 50% | 1.7% / 3.4% |
-| Final-time RMSE | 0.00338 m | < 0.0068 m | 50% | 0.4% / 0.8% |
-| Final-time max abs error | 0.00495 m | < 0.0099 m | 50% | 0.6% / 1.2% |
-| Azimuthal spread | 0.02 m | < 0.04 m | 50% | 2.3% / 4.7% |
-| Late time unconfined pumping 2d matches late time reference fast solvers [modflow6_voronoi] pass | Space-time RMSE | 0.00941 m | < 0.019 m | 50% | 1.1% / 2.2% |
-| Space-time max abs error | 0.0227 m | < 0.046 m | 49% | 2.6% / 5.3% |
-| Final-time RMSE | 0.00625 m | < 0.013 m | 48% | 0.7% / 1.5% |
-| Final-time max abs error | 0.00766 m | < 0.016 m | 48% | 0.9% / 1.8% |
-| Azimuthal spread | 0.00217 m | < 0.0044 m | 49% | 0.2% / 0.5% |
+| Late time unconfined pumping 2d matches late time reference fast solvers [modflow6_irregular_tri] pass | Space-time RMSE | 0.00488 m | < 0.0089 m | 55% | 0.6% / 1.0% |
+| Space-time max abs error | 0.0133 m | < 0.029 m | 46% | 1.6% / 3.4% |
+| Final-time RMSE | 0.00336 m | < 0.0068 m | 49% | 0.4% / 0.8% |
+| Final-time max abs error | 0.00405 m | < 0.0099 m | 41% | 0.5% / 1.2% |
+| Azimuthal spread | 0.00558 m | < 0.04 m | 14% | 0.7% / 4.7% |
+| Late time unconfined pumping 2d matches late time reference fast solvers [modflow6_voronoi] pass | Space-time RMSE | 0.00941 m | < 0.0189 m | 50% | 1.1% / 2.2% |
+| Space-time max abs error | 0.0227 m | < 0.0454 m | 50% | 2.6% / 5.2% |
+| Final-time RMSE | 0.00625 m | < 0.0126 m | 50% | 0.7% / 1.4% |
+| Final-time max abs error | 0.00766 m | < 0.0154 m | 50% | 0.9% / 1.8% |
+| Azimuthal spread | 0.00217 m | < 0.00435 m | 50% | 0.2% / 0.5% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.854 to 0.871 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.854 to 0.871 m.
 
 Drawdown at 59 m from the well, drawdown
 reference of each runNWTMF6MF6 trianglesMF6 VoronoiBoussinesq defaultrun
@@ -36577,15 +36604,15 @@ Last measurement
 | Final-profile max abs error | 0.0104 m | < 0.021 m | 49% | 2.2% / 4.5% |
 | Decay length relative error | 0.0596 | < 0.12 | 50% | |
 | Lag length relative error | 0.0711 | < 0.143 | 50% | |
-| Tide matches ferris modflow [modflow6_voronoi] pass | Space-time RMSE | 0.00643 m | < 0.013 m | 49% | 1.4% / 2.8% |
-| Space-time max abs error | 0.0364 m | < 0.073 m | 50% | 7.9% / 15.9% |
+| Tide matches ferris modflow [modflow6_voronoi] pass | Space-time RMSE | 0.00643 m | < 0.0129 m | 50% | 1.4% / 2.8% |
+| Space-time max abs error | 0.0364 m | < 0.0728 m | 50% | 7.9% / 15.8% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| Final-profile RMSE | 0.00589 m | < 0.012 m | 49% | 1.3% / 2.6% |
-| Final-profile max abs error | 0.0183 m | < 0.037 m | 49% | 4.0% / 8.0% |
-| Decay length relative error | 0.0592 | < 0.12 | 49% | |
+| Final-profile RMSE | 0.00589 m | < 0.0118 m | 50% | 1.3% / 2.6% |
+| Final-profile max abs error | 0.0183 m | < 0.0366 m | 50% | 4.0% / 8.0% |
+| Decay length relative error | 0.0592 | < 0.119 | 50% | |
 | Lag length relative error | 0.0715 | < 0.143 | 50% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.46 to 0.5 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.46 to 0.5 m.
 
 Head profile at the last output time, head
 reference of each runNWTMF6BoussinesqBoussinesq default
@@ -36687,19 +36714,19 @@ Last measurement
 | --- | --- | --- | --- | --- | --- |
 | Linearized unconfined transient 1d default engine matches reference profiles [boussinesq_local-boundary_piecewise] pass | Space-time RMSE | 0.00606 m | < 0.013 m | 47% | 2.0% / 4.4% |
 | Space-time max abs error | 0.0335 m | < 0.067 m | 50% | 11.2% / 22.4% |
-| Cross-row head spread | 1.12e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
+| Cross-row head spread | 1.38e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 | Final-profile RMSE | 0.00272 m | < 0.0056 m | 49% | 0.9% / 1.9% |
 | Linearized unconfined transient 1d default engine matches reference profiles [boussinesq_local-boundary_step] pass | Space-time RMSE | 0.00136 m | < 0.0028 m | 48% | 1.4% / 2.8% |
 | Space-time max abs error | 0.0122 m | < 0.025 m | 49% | 12.2% / 25.1% |
-| Cross-row head spread | 3.84e-14 m | < 1e-07 m | 0% | 0.0% / 0.0% |
+| Cross-row head spread | 4.34e-14 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 | Final-profile RMSE | 9.28e-05 m | < 0.00018 m | 52% | 0.1% / 0.2% |
-| Linearized unconfined transient 1d default engine matches reference profiles [boussinesq_local-recharge_periodic] pass | Space-time RMSE | 0.0059 m | < 0.01 m | 59% | 4.6% / 7.8% |
-| Space-time max abs error | 0.0137 m | < 0.028 m | 49% | 10.7% / 21.9% |
+| Linearized unconfined transient 1d default engine matches reference profiles [boussinesq_local-recharge_periodic] pass | Space-time RMSE | 0.00585 m | < 0.01 m | 58% | 4.7% / 8.0% |
+| Space-time max abs error | 0.0146 m | < 0.028 m | 52% | 11.7% / 22.4% |
 | Cross-row head spread | 1.59e-15 m | < 1e-07 m | 0% | 0.0% / 0.0% |
-| Final-profile RMSE | 0.00178 m | < 0.0034 m | 52% | 1.4% / 2.7% |
+| Final-profile RMSE | 0.000724 m | < 0.0034 m | 21% | 0.6% / 2.7% |
 | Linearized unconfined transient 1d default engine matches reference profiles [boussinesq_local-recharge_step] pass | Space-time RMSE | 0.00216 m | < 0.0044 m | 49% | 1.6% / 3.2% |
 | Space-time max abs error | 0.00995 m | < 0.015 m | 66% | 7.2% / 10.8% |
-| Cross-row head spread | 8.96e-14 m | < 1e-07 m | 0% | 0.0% / 0.0% |
+| Cross-row head spread | 7.96e-14 m | < 1e-07 m | 0% | 0.0% / 0.0% |
 | Final-profile RMSE | 0.000808 m | < 0.0015 m | 54% | 0.6% / 1.1% |
 | Linearized unconfined transient 1d default engine matches reference profiles [boussinesq_local-recharge_step_deep] pass | Space-time RMSE | 0.00023 m | < 0.00046 m | 50% | 1.7% / 3.3% |
 | Space-time max abs error | 0.00248 m | < 0.005 m | 50% | 18.0% / 36.4% |
@@ -36713,14 +36740,14 @@ Last measurement
 | Space-time max abs error | 0.012 m | < 0.025 m | 48% | 12.0% / 25.0% |
 | Cross-row head spread | 3.41e-06 m | < 1e-05 m | 34% | 0.0% / 0.0% |
 | Final-profile RMSE | 6.99e-05 m | < 0.00018 m | 39% | 0.1% / 0.2% |
-| Linearized unconfined transient 1d matches reference profiles [modflow_nwt-recharge_periodic] pass | Space-time RMSE | 0.00536 m | < 0.01 m | 54% | 4.2% / 7.9% |
-| Space-time max abs error | 0.0131 m | < 0.028 m | 47% | 10.3% / 22.1% |
-| Cross-row head spread | 3.81e-06 m | < 1e-05 m | 38% | 0.0% / 0.0% |
-| Final-profile RMSE | 0.000523 m | < 0.0034 m | 15% | 0.4% / 2.7% |
-| Linearized unconfined transient 1d matches reference profiles [modflow_nwt-recharge_step] pass | Space-time RMSE | 0.00203 m | < 0.0044 m | 46% | 1.5% / 3.2% |
-| Space-time max abs error | 0.00916 m | < 0.015 m | 61% | 6.6% / 10.8% |
-| Cross-row head spread | 2.6e-06 m | < 1e-05 m | 26% | 0.0% / 0.0% |
-| Final-profile RMSE | 0.000647 m | < 0.0015 m | 43% | 0.5% / 1.1% |
+| Linearized unconfined transient 1d matches reference profiles [modflow_nwt-recharge_periodic] pass | Space-time RMSE | 0.00546 m | < 0.01 m | 55% | 4.4% / 8.1% |
+| Space-time max abs error | 0.0144 m | < 0.028 m | 51% | 11.6% / 22.6% |
+| Cross-row head spread | 5.45e-06 m | < 1e-05 m | 54% | 0.0% / 0.0% |
+| Final-profile RMSE | 0.00041 m | < 0.0034 m | 12% | 0.3% / 2.7% |
+| Linearized unconfined transient 1d matches reference profiles [modflow_nwt-recharge_step] pass | Space-time RMSE | 0.00212 m | < 0.0044 m | 48% | 1.5% / 3.2% |
+| Space-time max abs error | 0.00996 m | < 0.015 m | 66% | 7.2% / 10.8% |
+| Cross-row head spread | 0 m | < 1e-05 m | 0% | 0.0% / 0.0% |
+| Final-profile RMSE | 0.000641 m | < 0.0015 m | 43% | 0.5% / 1.1% |
 | Linearized unconfined transient 1d matches reference profiles [modflow_nwt-recharge_step_deep] pass | Space-time RMSE | 0.000259 m | < 0.00046 m | 56% | 1.9% / 3.3% |
 | Space-time max abs error | 0.00157 m | < 0.005 m | 31% | 11.3% / 36.0% |
 | Cross-row head spread | 3.74e-06 m | < 1e-05 m | 37% | 0.0% / 0.1% |
@@ -36733,10 +36760,10 @@ Last measurement
 | Space-time max abs error | 0.0123 m | < 0.025 m | 49% | 12.3% / 25.0% |
 | Cross-row head spread | 1.5e-06 m | < 1e-05 m | 15% | 0.0% / 0.0% |
 | Final-profile RMSE | 4.73e-05 m | < 0.00018 m | 26% | 0.0% / 0.2% |
-| Linearized unconfined transient 1d matches reference profiles [modflow6-recharge_periodic] pass | Space-time RMSE | 0.00586 m | < 0.01 m | 59% | 4.6% / 7.9% |
-| Space-time max abs error | 0.0136 m | < 0.028 m | 49% | 10.7% / 22.1% |
-| Cross-row head spread | 7.98e-07 m | < 1e-05 m | 8% | 0.0% / 0.0% |
-| Final-profile RMSE | 0.00165 m | < 0.0034 m | 49% | 1.3% / 2.7% |
+| Linearized unconfined transient 1d matches reference profiles [modflow6-recharge_periodic] pass | Space-time RMSE | 0.0058 m | < 0.01 m | 58% | 4.7% / 8.1% |
+| Space-time max abs error | 0.0145 m | < 0.028 m | 52% | 11.7% / 22.6% |
+| Cross-row head spread | 4.19e-07 m | < 1e-05 m | 4% | 0.0% / 0.0% |
+| Final-profile RMSE | 0.0008 m | < 0.0034 m | 24% | 0.6% / 2.7% |
 | Linearized unconfined transient 1d matches reference profiles [modflow6-recharge_step] pass | Space-time RMSE | 0.00215 m | < 0.0044 m | 49% | 1.6% / 3.2% |
 | Space-time max abs error | 0.00996 m | < 0.015 m | 66% | 7.2% / 10.8% |
 | Cross-row head spread | 1.01e-06 m | < 1e-05 m | 10% | 0.0% / 0.0% |
@@ -36753,10 +36780,10 @@ Last measurement
 | Space-time max abs error | 0.0123 m | < 0.025 m | 49% | 12.3% / 25.1% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | Final-profile RMSE | 0.000154 m | < 0.00031 m | 50% | 0.2% / 0.3% |
-| Linearized unconfined transient 1d matches reference profiles [modflow6_irregular_tri-recharge_periodic] pass | Space-time RMSE | 0.00587 m | < 0.012 m | 49% | 4.6% / 9.5% |
-| Space-time max abs error | 0.0134 m | < 0.027 m | 50% | 10.6% / 21.3% |
+| Linearized unconfined transient 1d matches reference profiles [modflow6_irregular_tri-recharge_periodic] pass | Space-time RMSE | 0.00584 m | < 0.012 m | 49% | 4.7% / 9.7% |
+| Space-time max abs error | 0.0144 m | < 0.027 m | 53% | 11.7% / 21.8% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| Final-profile RMSE | 0.00178 m | < 0.0036 m | 50% | 1.4% / 2.8% |
+| Final-profile RMSE | 0.000633 m | < 0.0036 m | 18% | 0.5% / 2.9% |
 | Linearized unconfined transient 1d matches reference profiles [modflow6_irregular_tri-recharge_step] pass | Space-time RMSE | 0.00215 m | < 0.0044 m | 49% | 1.6% / 3.2% |
 | Space-time max abs error | 0.0099 m | < 0.02 m | 50% | 7.2% / 14.4% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
@@ -36770,14 +36797,14 @@ Last measurement
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | Final-profile RMSE | 0.00291 m | < 0.0058 m | 50% | 1.0% / 1.9% |
 | Linearized unconfined transient 1d matches reference profiles [modflow6_voronoi-boundary_step] pass | Space-time RMSE | 0.0014 m | < 0.0028 m | 50% | 1.4% / 2.8% |
-| Space-time max abs error | 0.0124 m | < 0.025 m | 49% | 12.4% / 25.0% |
+| Space-time max abs error | 0.0124 m | < 0.0248 m | 50% | 12.4% / 24.8% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | Final-profile RMSE | 9.89e-05 m | < 0.0002 m | 49% | 0.1% / 0.2% |
-| Linearized unconfined transient 1d matches reference profiles [modflow6_voronoi-recharge_periodic] pass | Space-time RMSE | 0.00606 m | < 0.012 m | 51% | 4.6% / 9.2% |
-| Space-time max abs error | 0.0141 m | < 0.028 m | 50% | 10.7% / 21.4% |
+| Linearized unconfined transient 1d matches reference profiles [modflow6_voronoi-recharge_periodic] pass | Space-time RMSE | 0.006 m | < 0.012 m | 50% | 4.7% / 9.3% |
+| Space-time max abs error | 0.0149 m | < 0.028 m | 53% | 11.6% / 21.8% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
-| Final-profile RMSE | 0.00195 m | < 0.0039 m | 50% | 1.5% / 3.0% |
-| Linearized unconfined transient 1d matches reference profiles [modflow6_voronoi-recharge_step] pass | Space-time RMSE | 0.00223 m | < 0.0045 m | 50% | 1.5% / 3.1% |
+| Final-profile RMSE | 0.000565 m | < 0.0039 m | 14% | 0.4% / 3.0% |
+| Linearized unconfined transient 1d matches reference profiles [modflow6_voronoi-recharge_step] pass | Space-time RMSE | 0.00223 m | < 0.00447 m | 50% | 1.5% / 3.1% |
 | Space-time max abs error | 0.0101 m | < 0.02 m | 50% | 7.0% / 13.8% |
 | Cross-row head spread | 0 m | < 1e-09 m | 0% | 0.0% / 0.0% |
 | Final-profile RMSE | 0.000754 m | < 0.0015 m | 50% | 0.5% / 1.0% |
@@ -36822,7 +36849,7 @@ Last measurement
 | Cross-row head spread | 0 m | < 1e-08 m | 0% | 0.0% / 0.0% |
 | Final-profile RMSE | 0.000635 m | < 0.0013 m | 49% | 0.5% / 0.9% |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.0137 to 0.3 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the head range of the reference over space and time, 0.0137 to 0.3 m.
 
 Head profile at the last output time, head
 reference of each runmodflow_nwt-boundary_piecewisemodflow6-boundary_piecewisemodflow6_irregular_tri-boundary_piecewiseboussinesq-boundary_piecewiseboussinesq_local-boundary_piecewise
@@ -36831,7 +36858,7 @@ Head profile at the last output time, head
 reference of each runmodflow_nwt-boundary_stepmodflow6-boundary_stepmodflow6_irregular_tri-boundary_stepmodflow6_voronoi-boundary_step
 
 Head profile at the last output time, head
-reference of each runmodflow_nwt-recharge_periodicmodflow6-recharge_periodicmodflow6_irregular_tri-recharge_periodicboussinesq_local-recharge_periodic
+reference of each runmodflow_nwt-recharge_periodicmodflow6-recharge_periodicmodflow6_irregular_tri-recharge_periodicboussinesq-recharge_periodicboussinesq_local-recharge_periodic
 
 Head profile at the last output time, head
 reference of each runmodflow_nwt-recharge_stepmodflow6-recharge_stepmodflow6_irregular_tri-recharge_step
@@ -36853,9 +36880,6 @@ referencemodflow6_voronoi-recharge_step_deep
 
 Head profile at the last output time, head
 referenceboussinesq-boundary_stepboussinesq_local-boundary_steppetsc_ts_vi_obstacle-boundary_steppetsc_vi_obstacle-boundary_step
-
-Head profile at the last output time, head
-referenceboussinesq-recharge_periodic
 
 Head profile at the last output time, head
 referenceboussinesq-recharge_stepboussinesq_local-recharge_steppetsc_ts_vi_obstacle-recharge_steppetsc_vi_obstacle-recharge_step
@@ -36961,7 +36985,7 @@ Last measurement
 | modflow6_voronoi pass | Largest relative position error along the track | 2.61e-06 | < 0.01 | 0% | |
 | Largest relative transverse drift of the particle | 1.85e-05 | < 0.01 | 0% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. `modflow6`: runs in Nightly / validation no PETSc, Weekly / Cross Platform. `modflow6_irregular_tri`, `modflow6_voronoi`: runs in Nightly / validation no PETSc, Weekly / Cross Platform, Tests / fast marker. Jobs.
 
@@ -37029,22 +37053,22 @@ Last measurement
 | Drawdown final-time RMSE | 0.00167 m | < 0.0034 m | 49% | 0.5% / 1.1% |
 | Drawdown final-time max abs error | 0.00355 m | < 0.0071 m | 50% | 1.2% / 2.3% |
 | Well drawdown over saturated thickness | 0.0281 | < 0.05 | 56% | |
-| Stream depletion glover balmer 2d modflow [modflow6_irregular_tri] pass | Stream depletion max abs error | 0.0137 | < 0.028 | 49% | |
-| Stream depletion final error | 0.000283 | < 0.0006 | 47% | |
-| Drawdown space-time RMSE | 0.00252 m | < 0.0051 m | 49% | 0.8% / 1.6% |
-| Drawdown space-time max abs error | 0.00586 m | < 0.012 m | 49% | 1.8% / 3.7% |
-| Drawdown final-time RMSE | 0.00271 m | < 0.0055 m | 49% | 0.8% / 1.7% |
-| Drawdown final-time max abs error | 0.00539 m | < 0.011 m | 49% | 1.7% / 3.4% |
-| Well drawdown over saturated thickness | 0.0353 | < 0.05 | 71% | |
-| Stream depletion glover balmer 2d modflow [modflow6_voronoi] pass | Stream depletion max abs error | 0.0124 | < 0.025 | 50% | |
-| Stream depletion final error | 0.000495 | < 0.001 | 50% | |
-| Drawdown space-time RMSE | 0.00119 m | < 0.0024 m | 50% | 0.4% / 0.8% |
+| Stream depletion glover balmer 2d modflow [modflow6_irregular_tri] pass | Stream depletion max abs error | 0.0138 | < 0.028 | 49% | |
+| Stream depletion final error | 6.33e-05 | < 0.0006 | 11% | |
+| Drawdown space-time RMSE | 0.00129 m | < 0.0051 m | 25% | 0.4% / 1.6% |
+| Drawdown space-time max abs error | 0.00739 m | < 0.012 m | 62% | 2.3% / 3.7% |
+| Drawdown final-time RMSE | 0.0011 m | < 0.0055 m | 20% | 0.3% / 1.7% |
+| Drawdown final-time max abs error | 0.00249 m | < 0.011 m | 23% | 0.8% / 3.4% |
+| Well drawdown over saturated thickness | 0.0351 | < 0.05 | 70% | |
+| Stream depletion glover balmer 2d modflow [modflow6_voronoi] pass | Stream depletion max abs error | 0.0124 | < 0.0248 | 50% | |
+| Stream depletion final error | 0.000495 | < 0.000991 | 50% | |
+| Drawdown space-time RMSE | 0.00119 m | < 0.00239 m | 50% | 0.4% / 0.8% |
 | Drawdown space-time max abs error | 0.00802 m | < 0.016 m | 50% | 2.6% / 5.2% |
-| Drawdown final-time RMSE | 0.000496 m | < 0.001 m | 50% | 0.2% / 0.3% |
-| Drawdown final-time max abs error | 0.000969 m | < 0.002 m | 48% | 0.3% / 0.6% |
+| Drawdown final-time RMSE | 0.000496 m | < 0.000992 m | 50% | 0.2% / 0.3% |
+| Drawdown final-time max abs error | 0.000969 m | < 0.00194 m | 50% | 0.3% / 0.6% |
 | Well drawdown over saturated thickness | 0.0357 | < 0.05 | 71% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.308 to 0.323 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.308 to 0.323 m.
 
 Drawdown at 70 m from the well, drawdown
 referenceNWTMF6
@@ -37121,7 +37145,7 @@ Last measurement
 | The boussinesq driver takes the requested substeps [boussinesq_local] pass | RMSE with 1 step over RMSE with 10 steps | 9.68 | > 4.8 | 50% | |
 | The column stays semi infinite over the period pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log).
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Why these thresholds
 
@@ -37166,7 +37190,7 @@ File `tests/validation/analytical/transient/test_stress_period_substepping.py`. 
 
 ### The linear reservoir against the RK4 reference, played once
 
-not measured linear_reservoir
+pass linear_reservoir
 
 Not run on
 
@@ -37176,7 +37200,13 @@ No reference named. The text of the test says what it checks.
 
 Last measurement
 
-No measurement in the results snapshot: no recorded run has reached this file.
+| Variant | Metric | Measured | Threshold | Share used | Share of the signal |
+| --- | --- | --- | --- | --- | --- |
+| - pass | tau_days | 30 day | < 60 day | 50% | |
+| released depth relative gap | 9.04e-14 | < 0.0001 | 0% | |
+| stored depth relative gap | 3.84e-15 | < 0.0001 | 0% | |
+
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation no PETSc, Weekly / Cross Platform, Tests / fast marker. Jobs.
 
@@ -37219,7 +37249,7 @@ Last measurement
 | modflow6_voronoi pass | Nash-Sutcliffe efficiency of the drawdown, 9 probes | 1 | > 0.99 | 5% | |
 | Largest relative drawdown error at a probe | 0.0131 | < 0.02 | 65% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run. The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.376 to 0.387 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.376 to 0.387 m.
 
 Schedule. `modflow_nwt`, `modflow6`: runs in Nightly / validation no PETSc, Weekly / Cross Platform. `modflow6_irregular_tri`, `modflow6_voronoi`: runs in Nightly / validation no PETSc, Weekly / Cross Platform, Tests / fast marker. Jobs.
 
@@ -37304,10 +37334,10 @@ Last measurement
 | Refined-grid largest relative concentration error | 0.00701 | < 0.01 | 70% | |
 | Refined error over production error | 0.258 | < 0.5 | 52% | |
 | Ogata banks error shrinks under refinement [modflow6_voronoi] pass | Refined-grid Nash-Sutcliffe efficiency | 1 | > 0.99 | 0% | |
-| Refined-grid largest relative concentration error | 0.00621 | < 0.01 | 62% | |
-| Refined error over production error | 0.247 | < 0.5 | 49% | |
+| Refined-grid largest relative concentration error | 0.0062 | < 0.01 | 62% | |
+| Refined error over production error | 0.246 | < 0.5 | 49% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. `modflow6`, `modflow6_irregular_tri`: runs in Nightly / validation no PETSc, Weekly / Cross Platform. `modflow6_voronoi`: runs in Nightly / validation no PETSc, Weekly / Cross Platform, Tests / fast marker. Jobs.
 
@@ -37358,7 +37388,7 @@ Last measurement
 | modflow6_voronoi pass | Nash-Sutcliffe efficiency of the drawdown, 9 probes | 0.996 | > 0.996 | 90% | |
 | Largest relative drawdown error at a probe | 0.0208 | < 0.0229 | 91% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run. The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.97 to 0.981 m.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log). The last column gives the measured value and the threshold as shares of the largest drawdown of the reference, 0.97 to 0.981 m.
 
 Schedule. `modflow_nwt`, `modflow6`: runs in Nightly / validation no PETSc, Weekly / Cross Platform. `modflow6_irregular_tri`, `modflow6_voronoi`: runs in Nightly / validation no PETSc, Weekly / Cross Platform, Tests / fast marker. Jobs.
 
@@ -37426,7 +37456,7 @@ Last measurement
 | --- | --- | --- | --- | --- | --- |
 | - pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation no PETSc. Jobs.
 
@@ -37475,17 +37505,19 @@ Last measurement
 | Variant | Metric | Measured | Threshold | Share used | Share of the signal |
 | --- | --- | --- | --- | --- | --- |
 | modflow6_irregular_tri pass | Head RMSE | 2.28e-08 m | < 1e-05 m | 0% | |
-| Head max abs error | 5.76e-08 m | < 1e-05 m | 1% | |
+| Head max abs error | 5.77e-08 m | < 1e-05 m | 1% | |
 | modflow6_voronoi pass | Head RMSE | 3.94e-08 m | < 8e-08 m | 49% | |
-| Head max abs error | 7.27e-08 m | < 1.5e-07 m | 48% | |
+| Head max abs error | 7.28e-08 m | < 1.5e-07 m | 49% | |
 | boussinesq pass, known gap | Head RMSE | 0.00581 m | < 0.0064 m | 91% | |
 | Head max abs error | 0.0131 m | < 0.0144 m | 91% | |
 | boussinesq_local pass, known gap | Head RMSE | 0.00581 m | < 0.0064 m | 91% | |
 | Head max abs error | 0.0131 m | < 0.0144 m | 91% | |
 | modflow6_irregular_tri_xt3d_off pass, known gap | Head RMSE | 0.00573 m | < 0.0063 m | 91% | |
 | Head max abs error | 0.0119 m | < 0.0132 m | 91% | |
+| modflow6_voronoi_generated pass | Head RMSE | 2.59e-08 m | < 5.2e-08 m | 50% | |
+| Head max abs error | 6.48e-08 m | < 1.3e-07 m | 50% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log).
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Head error in plan view, simulated minus reference, one scale for all panels; blank cells are sea or inactive.
 
@@ -37540,7 +37572,7 @@ Last measurement
 | Single cell pumping activates lower obstacle pass | no metric recorded; the asserts of the test decide |
 | Steep sloping hillslope zero recharge dries then rewets pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log).
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation PETSc, Solver / PETSc smoke Linux. Jobs.
 
@@ -37575,7 +37607,7 @@ Last measurement
 | petsc_complementarity_strong pass | no metric recorded; the asserts of the test decide |
 | petsc_partition pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log).
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. `petsc`, `petsc_partition`: runs in Nightly / validation PETSc, Solver / PETSc smoke Linux. `boussinesq_local`: runs in Nightly / validation no PETSc, Solver / PETSc smoke Linux. Jobs.
 
@@ -37607,8 +37639,8 @@ Last measurement
 | Variant | Metric | Measured | Threshold | Share used | Share of the signal |
 | --- | --- | --- | --- | --- | --- |
 | Lak regular and irregular grids agree [modflow6_irregular_tri] pass | Largest per-period lake stage difference between the grids | 0.0384 m | <= 0.06 m | 64% | |
-| Steady lake-aquifer exchange flux, relative difference | 1.08e-10 | <= 0.05 | 0% | |
-| Worst LAK budget discrepancy, irregular grid | 1.9e-06 % | <= 1 % | 0% | |
+| Steady lake-aquifer exchange flux, relative difference | 9.28e-09 | <= 0.05 | 0% | |
+| Worst LAK budget discrepancy, irregular grid | 1.42e-06 % | <= 1 % | 0% | |
 | Worst LAK budget discrepancy, quad grid | 1.9e-06 % | <= 1 % | 0% | |
 | Lak regular and irregular grids agree [modflow6_voronoi] pass | Largest per-period lake stage difference between the grids | 0.0535 m | <= 0.059 m | 91% | |
 | Steady lake-aquifer exchange flux, relative difference | 1.31e-10 | <= 0.05 | 0% | |
@@ -37616,7 +37648,7 @@ Last measurement
 | Worst LAK budget discrepancy, quad grid | 1.9e-06 % | <= 1 % | 0% | |
 | Lak regular grid closes its budget pass | Worst LAK budget discrepancy, quad grid | 1.9e-06 % | < 1 % | 0% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. `modflow6_irregular_tri`, `modflow6_voronoi`, ``: runs in Nightly / validation no PETSc, Tests / fast marker. Jobs.
 
@@ -37672,7 +37704,7 @@ Last measurement
 | --- | --- | --- | --- | --- | --- |
 | - pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation no PETSc. Jobs.
 
@@ -37709,7 +37741,7 @@ Last measurement
 | --- | --- | --- | --- | --- | --- |
 | - pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation no PETSc. Jobs.
 
@@ -37745,7 +37777,7 @@ Last measurement
 | Mms diffusion transient space converges at order two pass | Distance of the observed order from 2 | 0.00802 | < 0.2 | 4% | |
 | Mms diffusion transient time converges at order one pass | Distance of the observed order from 1 | 0.018 | < 0.2 | 9% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 L2 error against grid spacing dx, l2 error, log scales
 referencerun
@@ -37795,7 +37827,7 @@ Last measurement
 | --- | --- | --- | --- | --- | --- |
 | - pass | Distance of the observed order from 2 | 0.00192 | < 0.2 | 1% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 L2 error against grid spacing h, l2 error, log scales
 referencerun
@@ -37852,7 +37884,7 @@ Last measurement
 | Groundwater 1d recovers truth [scipy_nelder_mead-60] pass | Distance of log10 T to the truth | 4.48e-05 | < 0.3 | 0% | |
 | Distance of log10 S to the truth | 0.000718 | < 0.5 | 0% | |
 
-Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-11-04, commit `55842c4b6` with uncommitted changes, version 2.0.0rc1, a local run.
+Measured on 2026-10-13, commit `7c78961c6` with uncommitted changes, version 2.0.0a5, a local run; 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation no PETSc, Tests / fast marker. Jobs.
 
@@ -37883,7 +37915,7 @@ Last measurement
 | - pass | Distance of log10 a to the truth | 0.00634 | < 0.2 | 3% | |
 | Distance of b to the truth | 0.0217 | < 0.25 | 9% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation no PETSc, Tests / fast marker. Jobs.
 
@@ -37916,7 +37948,7 @@ Last measurement
 | Two reservoir de recovers truth pass | Distance of log10 k1 to the truth | 0.237 | < 0.5 | 47% | |
 | Distance of log10 k2 to the truth | 0.143 | < 0.5 | 29% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. This file: runs in Nightly / validation no PETSc, Tests / fast marker. Jobs.
 
@@ -37969,10 +38001,10 @@ Last measurement
 | optuna: best fit, distance of K_east to the truth | 5.17e-06 | - | - | |
 | optuna: closest sample, distance of K_east to the truth | 2.52e-07 | - | - | |
 | cma_es: evaluations used | 126 | - | - | |
-| cma_es: best fit, distance of K_west to the truth | 1.94e-05 | <= 0.000125 | 16% | |
-| cma_es: best fit, distance of K_middle to the truth | 1.08e-06 | <= 7.5e-05 | 1% | |
-| cma_es: best fit, distance of K_east to the truth | 1.98e-06 | <= 7.5e-05 | 3% | |
-| cma_es: second smallest error to tolerance ratio | 0.132 | <= 2 | 7% | |
+| cma_es: best fit, distance of K_west to the truth | 2.7e-05 | <= 0.000125 | 22% | |
+| cma_es: best fit, distance of K_middle to the truth | 9.16e-07 | <= 7.5e-05 | 1% | |
+| cma_es: best fit, distance of K_east to the truth | 7.75e-07 | <= 7.5e-05 | 1% | |
+| cma_es: second smallest error to tolerance ratio | 0.0611 | <= 2 | 3% | |
 | scipy_nelder_mead: evaluations used | 42 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_west to the truth | 3.32e-07 | <= 3.75e-05 | 1% | |
 | scipy_nelder_mead: best fit, distance of K_middle to the truth | 2.87e-07 | <= 2.25e-05 | 1% | |
@@ -38001,10 +38033,10 @@ Last measurement
 | optuna: best fit, distance of K_east to the truth | 5.17e-06 | - | - | |
 | optuna: closest sample, distance of K_east to the truth | 2.52e-07 | - | - | |
 | cma_es: evaluations used | 126 | - | - | |
-| cma_es: best fit, distance of K_west to the truth | 1.94e-05 | <= 0.000125 | 16% | |
-| cma_es: best fit, distance of K_middle to the truth | 1.08e-06 | <= 7.5e-05 | 1% | |
-| cma_es: best fit, distance of K_east to the truth | 1.98e-06 | <= 7.5e-05 | 3% | |
-| cma_es: second smallest error to tolerance ratio | 0.132 | <= 2 | 7% | |
+| cma_es: best fit, distance of K_west to the truth | 2.7e-05 | <= 0.000125 | 22% | |
+| cma_es: best fit, distance of K_middle to the truth | 9.16e-07 | <= 7.5e-05 | 1% | |
+| cma_es: best fit, distance of K_east to the truth | 7.75e-07 | <= 7.5e-05 | 1% | |
+| cma_es: second smallest error to tolerance ratio | 0.0611 | <= 2 | 3% | |
 | scipy_nelder_mead: evaluations used | 42 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_west to the truth | 4.86e-06 | <= 3.75e-05 | 13% | |
 | scipy_nelder_mead: best fit, distance of K_middle to the truth | 2.48e-07 | <= 2.25e-05 | 1% | |
@@ -38033,10 +38065,10 @@ Last measurement
 | optuna: best fit, distance of K_east to the truth | 5.15e-06 | - | - | |
 | optuna: closest sample, distance of K_east to the truth | 1.52e-07 | - | - | |
 | cma_es: evaluations used | 126 | - | - | |
-| cma_es: best fit, distance of K_west to the truth | 9e-06 | <= 0.000125 | 7% | |
-| cma_es: best fit, distance of K_middle to the truth | 7.16e-07 | <= 7.5e-05 | 1% | |
-| cma_es: best fit, distance of K_east to the truth | 2.41e-06 | <= 7.5e-05 | 3% | |
-| cma_es: second smallest error to tolerance ratio | 0.161 | <= 2 | 8% | |
+| cma_es: best fit, distance of K_west to the truth | 1.11e-05 | <= 0.000125 | 9% | |
+| cma_es: best fit, distance of K_middle to the truth | 7.95e-07 | <= 7.5e-05 | 1% | |
+| cma_es: best fit, distance of K_east to the truth | 9.46e-07 | <= 7.5e-05 | 1% | |
+| cma_es: second smallest error to tolerance ratio | 0.063 | <= 2 | 3% | |
 | scipy_nelder_mead: evaluations used | 42 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_west to the truth | 6.82e-06 | <= 3.75e-05 | 18% | |
 | scipy_nelder_mead: best fit, distance of K_middle to the truth | 1.19e-07 | <= 2.25e-05 | 1% | |
@@ -38065,10 +38097,10 @@ Last measurement
 | optuna: best fit, distance of K_east to the truth | 1.17e-05 | - | - | |
 | optuna: closest sample, distance of K_east to the truth | 6e-07 | - | - | |
 | cma_es: evaluations used | 126 | - | - | |
-| cma_es: best fit, distance of K_west to the truth | 2.69e-06 | <= 0.000125 | 2% | |
-| cma_es: best fit, distance of K_middle to the truth | 8.06e-08 | <= 7.5e-05 | 0% | |
-| cma_es: best fit, distance of K_east to the truth | 8.5e-07 | <= 7.5e-05 | 1% | |
-| cma_es: second smallest error to tolerance ratio | 0.0567 | <= 2 | 3% | |
+| cma_es: best fit, distance of K_west to the truth | 3.47e-06 | <= 0.000125 | 3% | |
+| cma_es: best fit, distance of K_middle to the truth | 3.05e-07 | <= 7.5e-05 | 0% | |
+| cma_es: best fit, distance of K_east to the truth | 1.93e-06 | <= 7.5e-05 | 3% | |
+| cma_es: second smallest error to tolerance ratio | 0.129 | <= 2 | 6% | |
 | scipy_nelder_mead: evaluations used | 42 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_west to the truth | 2.29e-05 | <= 3.75e-05 | 61% | |
 | scipy_nelder_mead: best fit, distance of K_middle to the truth | 1.83e-06 | <= 2.25e-05 | 8% | |
@@ -38124,10 +38156,10 @@ Last measurement
 | optuna: best fit, distance of K_east to the truth | 8.22e-06 | - | - | |
 | optuna: closest sample, distance of K_east to the truth | 1.52e-07 | - | - | |
 | cma_es: evaluations used | 126 | - | - | |
-| cma_es: best fit, distance of K_west to the truth | 1.53e-05 | <= 0.000125 | 12% | |
-| cma_es: best fit, distance of K_middle to the truth | 1.46e-06 | <= 7.5e-05 | 2% | |
-| cma_es: best fit, distance of K_east to the truth | 2.82e-06 | <= 7.5e-05 | 4% | |
-| cma_es: second smallest error to tolerance ratio | 0.188 | <= 2 | 9% | |
+| cma_es: best fit, distance of K_west to the truth | 1.17e-05 | <= 0.000125 | 9% | |
+| cma_es: best fit, distance of K_middle to the truth | 5.71e-07 | <= 7.5e-05 | 1% | |
+| cma_es: best fit, distance of K_east to the truth | 1.48e-06 | <= 7.5e-05 | 2% | |
+| cma_es: second smallest error to tolerance ratio | 0.0989 | <= 2 | 5% | |
 | scipy_nelder_mead: evaluations used | 42 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_west to the truth | 3.18e-06 | <= 3.75e-05 | 8% | |
 | scipy_nelder_mead: best fit, distance of K_middle to the truth | 3.5e-07 | <= 2.25e-05 | 2% | |
@@ -38157,7 +38189,7 @@ Last measurement
 | Relative distance of K_middle to the truth | 0 | <= 1e-12 | 0% | |
 | Relative distance of K_east to the truth | 0 | <= 1e-12 | 0% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-04, commit `55842c4b6` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log).
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 NWT. Points evaluated by random_search_seed017, random_search_seed029, optuna, cma_es, scipy_nelder_mead: objective against each parameter; the truth is marked and the best point of each method is ringed.
 
@@ -38210,7 +38242,7 @@ Last measurement
 | optuna: closest sample, distance of K_global to the truth | 4.28e-07 | - | - | |
 | optuna: best fit or a sample within tolerance of the truth | 1 | > 0 | 0% | |
 | cma_es: evaluations used | 28 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 1.4e-06 | <= 2.5e-05 | 6% | |
+| cma_es: best fit, distance of K_global to the truth | 1.47e-06 | <= 2.5e-05 | 6% | |
 | scipy_nelder_mead: evaluations used | 30 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 1.49e-06 | <= 2.5e-05 | 6% | |
 | modflow6 pass | grid: evaluations used | 11 | - | - | |
@@ -38225,7 +38257,7 @@ Last measurement
 | optuna: closest sample, distance of K_global to the truth | 4.28e-07 | - | - | |
 | optuna: best fit or a sample within tolerance of the truth | 1 | > 0 | 0% | |
 | cma_es: evaluations used | 28 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 1.4e-06 | <= 2.5e-05 | 6% | |
+| cma_es: best fit, distance of K_global to the truth | 1.47e-06 | <= 2.5e-05 | 6% | |
 | scipy_nelder_mead: evaluations used | 30 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 1.73e-06 | <= 2.5e-05 | 7% | |
 | modflow6_irregular_tri pass | grid: evaluations used | 11 | - | - | |
@@ -38240,7 +38272,7 @@ Last measurement
 | optuna: closest sample, distance of K_global to the truth | 4.28e-07 | - | - | |
 | optuna: best fit or a sample within tolerance of the truth | 1 | > 0 | 0% | |
 | cma_es: evaluations used | 28 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 1.4e-06 | <= 2.5e-05 | 6% | |
+| cma_es: best fit, distance of K_global to the truth | 1.11e-06 | <= 2.5e-05 | 4% | |
 | scipy_nelder_mead: evaluations used | 30 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 1.41e-06 | <= 2.5e-05 | 6% | |
 | modflow6_voronoi pass | grid: evaluations used | 11 | - | - | |
@@ -38255,7 +38287,7 @@ Last measurement
 | optuna: closest sample, distance of K_global to the truth | 2.82e-07 | - | - | |
 | optuna: best fit or a sample within tolerance of the truth | 1 | > 0 | 0% | |
 | cma_es: evaluations used | 28 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 2.52e-06 | <= 2.5e-05 | 10% | |
+| cma_es: best fit, distance of K_global to the truth | 2.34e-06 | <= 2.5e-05 | 9% | |
 | scipy_nelder_mead: evaluations used | 30 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 2.48e-06 | <= 2.5e-05 | 10% | |
 | boussinesq pass | grid: evaluations used | 11 | - | - | |
@@ -38283,11 +38315,11 @@ Last measurement
 | optuna: closest sample, distance of K_global to the truth | 1.09e-07 | - | - | |
 | optuna: best fit or a sample within tolerance of the truth | 1 | > 0 | 0% | |
 | cma_es: evaluations used | 28 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 9.28e-06 | <= 2.5e-05 | 37% | |
+| cma_es: best fit, distance of K_global to the truth | 8.95e-06 | <= 2.5e-05 | 36% | |
 | scipy_nelder_mead: evaluations used | 30 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 9.2e-06 | <= 2.5e-05 | 37% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log).
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 NWT. Points evaluated by grid, random_search, optuna, cma_es, scipy_nelder_mead: objective against the parameter; the truth is marked and the best point of each method is ringed.
 
@@ -38341,7 +38373,7 @@ Last measurement
 | optuna: a sample within tolerance of the truth on every parameter | 1 | > 0 | 0% | |
 | optuna: best fit or a sample within tolerance of the truth | 1 | > 0 | 0% | |
 | cma_es: evaluations used | 28 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 7.14e-07 | <= 2e-05 | 4% | |
+| cma_es: best fit, distance of K_global to the truth | 4.37e-07 | <= 2e-05 | 2% | |
 | scipy_nelder_mead: evaluations used | 30 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 1.18e-11 | <= 2e-05 | 0% | |
 | scipy_nelder_mead: evaluations used | 20 | - | - | |
@@ -38349,7 +38381,7 @@ Last measurement
 | Calibration twin dupuit fixed head modflow6 fast grid search smoke pass | grid: evaluations used | 6 | - | - | |
 | grid: best fit, distance of K_global to the truth | 2.38e-06 | <= 2e-05 | 12% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-04, commit `55842c4b6` with uncommitted changes, version 2.0.0rc1, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 run. Points evaluated by grid, random_search, optuna, cma_es, scipy_nelder_mead, scipy_nelder_mead: objective against the parameter; the truth is marked and the best point of each method is ringed.
 
@@ -38396,13 +38428,13 @@ Last measurement
 | optuna: best fit, distance of K_global to the truth | 9.85e-07 | - | - | |
 | optuna: closest sample, distance of K_global to the truth | 4.28e-07 | - | - | |
 | cma_es: evaluations used | 28 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 5.01e-07 | <= 2e-05 | 3% | |
+| cma_es: best fit, distance of K_global to the truth | 5.95e-07 | <= 2e-05 | 3% | |
 | scipy_nelder_mead: evaluations used | 30 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 3.59e-07 | <= 2e-05 | 2% | |
 | random_search: runs within tolerance of the truth, out of 3 | 3 | > 1 | 0% | |
 | random_search: runs with a sample within tolerance, out of 3 | 3 | > 1 | 0% | |
 
-Measured on 2026-11-04, commit `55842c4b6` with uncommitted changes, version 2.0.0rc1, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Points evaluated by grid, random_search_seed007, random_search_seed011, random_search_seed019, optuna, cma_es, scipy_nelder_mead: objective against the parameter; the truth is marked and the best point of each method is ringed.
 
@@ -38441,7 +38473,7 @@ Last measurement
 | optuna: a sample within tolerance of the truth on every parameter | 1 | > 0 | 0% | |
 | optuna: best fit or a sample within tolerance of the truth | 1 | > 0 | 0% | |
 | cma_es: evaluations used | 28 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 7.14e-07 | <= 2e-05 | 4% | |
+| cma_es: best fit, distance of K_global to the truth | 4.37e-07 | <= 2e-05 | 2% | |
 | gp_mapping: evaluations used | 14 | - | - | |
 | gp_mapping: best fit, distance of K_global to the truth | 7.61e-07 | - | - | |
 | gp_mapping: closest sample, distance of K_global to the truth | 7.61e-07 | - | - | |
@@ -38451,7 +38483,7 @@ Last measurement
 | da_mh_gp: closest sample, distance of K_global to the truth | 7.88e-08 | - | - | |
 | da_mh_gp: a sample within tolerance of the truth on every parameter | 1 | > 0 | 0% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Points evaluated by random_search, optuna, cma_es, gp_mapping, da_mh_gp: objective against the parameter; the truth is marked and the best point of each method is ringed.
 
@@ -38635,7 +38667,7 @@ Last measurement
 | da_mh_gp: closest sample, distance of Sy_global to the truth | 0.0291 | - | - | |
 | methods reaching their success target, among random_search, optuna, gp_mapping, da_mh_gp | 1 | > 0 | 75% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log).
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 NWT. Points evaluated by random_search, optuna, cma_es, scipy_nelder_mead, gp_mapping, da_mh_gp: the two parameters, colored by objective; the truth is marked and the best point of each method is ringed.
 
@@ -38680,15 +38712,15 @@ Last measurement
 | optuna: best fit, distance of Sy_global to the truth | 0.0155 | <= 0.04 | 39% | |
 | optuna: closest sample, distance of Sy_global to the truth | 0.00245 | - | - | |
 | cma_es: evaluations used | 40 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 2.68e-07 | <= 1.5e-05 | 2% | |
-| cma_es: best fit, distance of Sy_global to the truth | 0.000504 | <= 0.04 | 1% | |
+| cma_es: best fit, distance of K_global to the truth | 1.87e-07 | <= 1.5e-05 | 1% | |
+| cma_es: best fit, distance of Sy_global to the truth | 0.00131 | <= 0.04 | 3% | |
 | scipy_nelder_mead: evaluations used | 12 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 2.38e-06 | <= 1.5e-05 | 16% | |
 | scipy_nelder_mead: best fit, distance of Sy_global to the truth | 0.00137 | <= 0.04 | 3% | |
 | gp_mapping: evaluations used | 16 | - | - | |
-| gp_mapping: best fit, distance of K_global to the truth | 1.69e-06 | - | - | |
+| gp_mapping: best fit, distance of K_global to the truth | 2.05e-06 | - | - | |
 | gp_mapping: closest sample, distance of K_global to the truth | 9.43e-07 | - | - | |
-| gp_mapping: best fit, distance of Sy_global to the truth | 0.0171 | - | - | |
+| gp_mapping: best fit, distance of Sy_global to the truth | 0.08 | - | - | |
 | gp_mapping: closest sample, distance of Sy_global to the truth | 0.0129 | - | - | |
 | da_mh_gp: evaluations used | 30 | - | - | |
 | da_mh_gp: best fit, distance of K_global to the truth | 2.73e-07 | - | - | |
@@ -38706,8 +38738,8 @@ Last measurement
 | optuna: best fit, distance of Sy_global to the truth | 0.0155 | <= 0.04 | 39% | |
 | optuna: closest sample, distance of Sy_global to the truth | 0.00245 | - | - | |
 | cma_es: evaluations used | 40 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 2.68e-07 | <= 1.5e-05 | 2% | |
-| cma_es: best fit, distance of Sy_global to the truth | 0.000504 | <= 0.04 | 1% | |
+| cma_es: best fit, distance of K_global to the truth | 1.87e-07 | <= 1.5e-05 | 1% | |
+| cma_es: best fit, distance of Sy_global to the truth | 0.00131 | <= 0.04 | 3% | |
 | scipy_nelder_mead: evaluations used | 12 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 2.38e-06 | <= 1.5e-05 | 16% | |
 | scipy_nelder_mead: best fit, distance of Sy_global to the truth | 0.00137 | <= 0.04 | 3% | |
@@ -38732,8 +38764,8 @@ Last measurement
 | optuna: best fit, distance of Sy_global to the truth | 0.0112 | <= 0.04 | 28% | |
 | optuna: closest sample, distance of Sy_global to the truth | 0.000631 | - | - | |
 | cma_es: evaluations used | 35 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 5.1e-07 | <= 1.5e-05 | 3% | |
-| cma_es: best fit, distance of Sy_global to the truth | 0.000773 | <= 0.04 | 2% | |
+| cma_es: best fit, distance of K_global to the truth | 4.27e-07 | <= 1.5e-05 | 3% | |
+| cma_es: best fit, distance of Sy_global to the truth | 0.00162 | <= 0.04 | 4% | |
 | scipy_nelder_mead: evaluations used | 12 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 2.38e-06 | <= 1.5e-05 | 16% | |
 | scipy_nelder_mead: best fit, distance of Sy_global to the truth | 0.00137 | <= 0.04 | 3% | |
@@ -38758,8 +38790,8 @@ Last measurement
 | optuna: best fit, distance of Sy_global to the truth | 0.0155 | <= 0.04 | 39% | |
 | optuna: closest sample, distance of Sy_global to the truth | 0.00245 | - | - | |
 | cma_es: evaluations used | 40 | - | - | |
-| cma_es: best fit, distance of K_global to the truth | 2.68e-07 | <= 1.5e-05 | 2% | |
-| cma_es: best fit, distance of Sy_global to the truth | 0.000504 | <= 0.04 | 1% | |
+| cma_es: best fit, distance of K_global to the truth | 1.87e-07 | <= 1.5e-05 | 1% | |
+| cma_es: best fit, distance of Sy_global to the truth | 0.00131 | <= 0.04 | 3% | |
 | scipy_nelder_mead: evaluations used | 12 | - | - | |
 | scipy_nelder_mead: best fit, distance of K_global to the truth | 2.38e-06 | <= 1.5e-05 | 16% | |
 | scipy_nelder_mead: best fit, distance of Sy_global to the truth | 0.00137 | <= 0.04 | 3% | |
@@ -38823,7 +38855,7 @@ Last measurement
 | Relative distance of K_global to the truth | 0 | <= 1e-12 | 0% | |
 | Relative distance of Sy_global to the truth | 0 | <= 1e-12 | 0% | |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-04, commit `55842c4b6` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-30, commit `d2668b867`, version 2.0.0, the nightly CI job (job log).
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log); 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 NWT. Points evaluated by random_search, optuna, cma_es, scipy_nelder_mead, gp_mapping, da_mh_gp: the two parameters, colored by objective; the truth is marked and the best point of each method is ringed.
 
@@ -38891,7 +38923,7 @@ Last measurement
 | The map holds the known heads and traces back to the network [modflow6_voronoi] pass | no metric recorded; the asserts of the test decide |
 | Two maps read k and leave sy within one cell pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run; 2026-11-04, commit `55842c4b6` with uncommitted changes, version 2.0.0rc1, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. `modflow_nwt`, `modflow6`, `modflow6_voronoi`, ``: runs in Nightly / validation no PETSc. Jobs.
 
@@ -38957,12 +38989,13 @@ Last measurement
 | A network only bisection recovers the conductivity that made the network [modflow6_voronoi] pass | Relative error of the recovered K | 0.00526 | <= 0.01 | 53% | |
 | Signed distance gap at the best K | 0.00893 m | <= 2 m | 0% | |
 | Relative error of the saturation length | 0.000187 | <= 0.001 | 19% | |
+| A stored trial scores its network as the trial did [modflow6] pass | no metric recorded; the asserts of the test decide |
 | The mapped network projects back onto the cells it was written from [modflow_nwt] pass | no metric recorded; the asserts of the test decide |
 | The mapped network projects back onto the cells it was written from [modflow6] pass | no metric recorded; the asserts of the test decide |
 | The mapped network projects back onto the cells it was written from [modflow6_irregular_tri] pass | no metric recorded; the asserts of the test decide |
 | The mapped network projects back onto the cells it was written from [modflow6_voronoi] pass | no metric recorded; the asserts of the test decide |
 
-Measured on 2026-11-04, commit `11bf74bde` with uncommitted changes, version 2.0.0rc1, a local run.
+Measured on 2026-12-03, commit `fea887e94`, version 2.0.1, the nightly CI job (job log).
 
 Schedule. `modflow_nwt`, `modflow6`, `modflow6_irregular_tri`, `modflow6_voronoi`: runs in Nightly / validation no PETSc. Jobs.
 
@@ -39052,6 +39085,52 @@ The long development notes of the alphas and of the release candidate are kept i
 The keys added, removed or changed in the TOML file between two versions are listed, from the models, in What changed in the TOML. For what a version number promises, see Versions and stability.
 
 ## Unreleased
+
+## [v2.0.2] - 2026-12-03
+
+### Added
+
+- `python -m tools.dev regen` writes again every committed file that the code generates and a gate compares: the surface snapshots, the two JSON Schemas of the documentation, the `Numbers` block of the changelog and the layer-matrix page. `--check` lists the stale ones in about three seconds and writes nothing. The gates of these files now name this command, and the gate of `NEW_FIELDS` names the field that lacks its line.
+- A HydroModPy installed from its conda-forge package runs the `mf6` and `libmf6` of the conda-forge `modflow6` package of its environment, and downloads only the other solvers. `HMP_BIN` still wins, and a pip install keeps the managed cache, even inside a conda environment.
+- `solver.modflow6.runtime.solve_time_limit_s` and `solver.modflow_nwt.solve_time_limit_s` bound each MODFLOW process in seconds: the solve of a run, of a calibration trial, and the auxiliary steady and spin-up solves. Past the limit the process is killed and the solve fails with `HMPY.E402`, exit code 15. MODFLOW 6 refuses it with `mf6_runner = "api"`, which cannot be killed. Unset, nothing is stopped, as before.
+
+### Changed
+
+- A dotted key path, as in `--set flow.param.K.field.value=2e-5`, is read by `tomllib` with the TOML key grammar. A quoted key now takes every TOML escape, such as `\n` or `é`, where only `\"` and `\\` were read. Every path read before gives the same keys.
+- A missing `whitebox-workflows` wheel is refused with a `TerrainError`, exit code 15, that gives the `pip install` command, from the default terrain engine and from the hydrography rasters. `hmp doctor` gives the same command. The hydrography step raised a bare `ImportError`, and the engine lookup quoted a `PackageNotFoundError`.
+- The lowest declared versions now install together: `rasterio>=1.4.3`, `threadpoolctl>=3.2` and `packaging>=24.2`, which `rioxarray`, `scikit-learn` and `xarray` require, and `jsonschema>=4.23` in the `test` extra.
+- A bisection that stops because no trial solved, or because one end of its bracket did not, names the bound and the reason of the failure, where it pointed at a missing `J_signed` component or printed the same point twice.
+- A GeoTIFF of a field on a regular grid whose cells are its pixels is written by placing each cell value at its row and column, without one polygon per cell. The file is the same, and the 325,000 cells of a 25 m grid take 0.3 s where they took 16 s.
+- The export requests of a run read the native pixel of its mesh once, where each GeoTIFF request scanned the whole mesh again, 0.85 s each on 325,000 cells.
+- `--set` merges as an overlay in every verb, as the parameter grammar says. `hmp run` and `Lab.set` replaced a whole table, so the keys the change did not write were lost.
+
+### Fixed
+
+- The trial progress bar of a calibration names the phase it runs, so the phases of one session can be told apart.
+- A GeoTIFF export writes a cell with no value, such as an inactive cell outside a clipped DEM, as the nodata the file declares (-9999 by default). It wrote NaN, which a GIS reads as a value.
+- On Windows the server writes a path given as text, with backslashes, relative to its root, as it does on Linux. A job whose process died is read as `died`, where reading it raised `BrokenPipeError`.
+- `hmp run --set data.types=[...]` loads the families it names. The run kept those of the file, so a fixed recharge rate given by `--set` was replaced by the loaded series without a message.
+- `hmp run` takes `--set <key>__delete=true`, `__append` and `__merge`, as `hmp check` and an overlay file do. It refused the key with `HMPY.E100` or `HMPY.E101`, and `hmp check` answered OK.
+- `hmp run` takes a file that is valid only with its `--set`, as `hmp check` does. It refused the file before reading `--set`.
+- `hmp calibrate --set`, and `hmp.calibrate` of a request with `set`, read a plain number in the unit the file writes, as `hmp run` does. They lost the unit of a value such as `"8.64 m/day"`.
+- A plain number keeps the unit the file writes in a text such as `"8.64 m/day"` or `"1 month"`, wherever it is given as a value: `--set`, `HMP_SET_*`, a bound cell or the `set` of a recipe in a `[sites]` project, `load(file, changes=...)`, `Lab.set` and `hmp check --set`.
+- `Project.simulate(set=...)` and `Lab.set` build the river network and the spatial supports their changes ask for.
+- A url source of a `[data]` section the run does not load is not downloaded.
+- `hmp.calibrate` of a document, and `POST .../calibrate` of the server, check the phases on the dates of that document. They read the `project.toml` of the folder when one stood there, so a calibration was refused for dates it declares.
+- A catchment polygon (`from_polyg_shp`) in another CRS than the project is reprojected. Its CRS label was replaced and its coordinates kept, so a GeoJSON in degrees stopped the run in Whitebox on a domain of billions of cells.
+- `hmp run --set simulation.name=my_run` names the run `my_run`. The run kept the name of the file.
+- A depression removal that loses the thread race of Whitebox Workflows 1.3.5 is run again up to ten times, where it stopped the run after three. The retries give the same result.
+- A calibration whose only lost trials are infeasible closes `completed`, exit code 0, and its site enters `summary/by_site.csv` of a `[sites]` project. It closed `partial`, exit code 21. A trial whose simulated stream network is empty under `distance_mean` is now infeasible, where it was crashed.
+
+### Numbers
+
+- Under mesh.families.geology = “face”, the contacts of a vector geology map were the exact intersections of the zone boundaries. Where a corner of two zones sat inside the edge of a third, a reprojection moved it about 1e-9 m off that edge, and the two contacts along the edge became points and were dropped without a message. On a T of three zones reprojected to WGS84 and back, macOS arm64 kept 1 contact of 3. The contacts of a vector map are now noded on a grid of 1 mm, so each vertex moves by 0.71 mm at most and the T keeps its three contacts. The bands and rings of an analytical support do not change.
+- A run with –set, or simulate(set=…), loaded the data families of the file, whatever the change made of data.types or of a section that infers a family. A file that loads a SIM2 recharge, run with data.types without recharge and a recharge of 0.8 mm/day, ran with the SIM2 mean of 1.155 mm/day and said nothing. The families are now read from the configuration of the run, so the rate is 0.8 mm/day. A run without –set, or whose changes leave the data families alone, does not change.
+- hmp calibrate –set, and hmp.calibrate of a request with set, read a plain number in the SI unit when the file writes the value and its unit in one text. With K written “8.64 m/day”, –set flow.param.K.field.value=2 gave 2 m/s and now gives 2 m/day, as hmp run does, so K was 86400 times too large. A file that writes the unit in its own key, a value in the SI unit, and a calibration without –set do not change.
+- In a [sites] project, a bound cell, the set of a recipe, –set and HMP_SET_* read a plain number in the SI unit when the files of the case write the value and its unit in one text. With K written “8.64 m/day”, a cell or a set of 2 gave 2 m/s and now gives 2 m/day, so K was 86400 times too large. It holds for the value of a flow parameter and for simulation.time.step_value. A file of a site or of a recipe still replaces the value with its unit. A file that writes the unit in its own key, a value in the SI unit and a plan without such a number do not change.
+- load(file, changes=…) in Python, hmp check –set and Lab.set on a draft read a plain number in the SI unit when the file writes the value and its unit in one text. With K written “8.64 m/day”, a change of 2 gave 2 m/s and now gives 2 m/day. A file that writes the unit in its own key and a value in the SI unit do not change.
+- Project.simulate(set=…) and Lab.set built the river network and the spatial supports of the file, whatever the change made of the mesh or of a flow parameter. They are now those of the changed configuration. A run without changes does not change.
+- A table given by –set, or by set= in Python, merges with the table of the file key by key, as an overlay does and as hmp check already read it. hmp run and Lab.set replaced the whole table, so a key the change did not write fell back to its default: a recharge of factor 2 changed with –set ‘flow.sinks_sources.recharge={values=[0.8]}’ ran with a factor of 1 and now keeps 2. Write __delete = true to drop a table first. A change of one value does not change.
 
 ## [v2.0.1] - 2026-12-01
 
@@ -40378,7 +40457,7 @@ The note is the preferred citation of the project. It is published in Hydrology 
 
 The software is archived on Zenodo. Its concept DOI, doi:10.5281/zenodo.22141925, names every version and resolves to the latest archive. Each archived version also has a DOI of its own, listed on that page. A version not archived yet, such as a pre-release, is cited with the concept DOI.
 
-The entries below are written from `CITATION.cff` at the root of the repository, the file GitHub reads behind “Cite this repository”. The software entry is for version 2.0.1, the version this site documents, with its DOI when Zenodo has archived it.
+The entries below are written from `CITATION.cff` at the root of the repository, the file GitHub reads behind “Cite this repository”. The software entry is for version 2.0.2, the version this site documents, with its DOI when Zenodo has archived it.
 
 When you cite a result, add the solver that computed it (MODFLOW 6, MODFLOW-NWT or the Boussinesq solver) and the version of its executable.
 
@@ -40418,7 +40497,7 @@ When you cite a result, add the solver that computed it (MODFLOW 6, MODFLOW-NWT 
              Bagagnan, Rock S. and Vautier, Camille and Longuevergne, Laurent
              and Sallou, June and Bourcier, Johan and Combemale, Benoit and
              Brunner, Philip and Aquilina, Luc and de Dreuzy, Jean-Raynald},
-  version = {2.0.1},
+  version = {2.0.2},
   year    = {2026},
   doi     = {10.5281/zenodo.22141925},
   url     = {https://github.com/HydroModPy/HydroModPy},
@@ -40499,7 +40578,7 @@ AU  - Combemale, Benoit
 AU  - Brunner, Philip
 AU  - Aquilina, Luc
 AU  - de Dreuzy, Jean-Raynald
-ET  - 2.0.1
+ET  - 2.0.2
 PY  - 2026
 DO  - 10.5281/zenodo.22141925
 UR  - https://github.com/HydroModPy/HydroModPy
@@ -40523,7 +40602,7 @@ Touzeau, T., Issolah, I., Roques, C., Bouchez, C., Marçais, J., Leray, S., Mart
 Bresciani, E., Figueroa, R., Pélissier, M., Carlier, S., Guillaumot, L., Bagagnan, R.
 S., Vautier, C., Longuevergne, L., Sallou, J., Bourcier, J., Combemale, B., Brunner, P.,
 Aquilina, L., & de Dreuzy, J.-R. (2026). HydroModPy: a Python toolbox for deploying
-catchment-scale shallow groundwater models (Version 2.0.1) [Computer software]. EPL-2.0.
+catchment-scale shallow groundwater models (Version 2.0.2) [Computer software]. EPL-2.0.
 https://doi.org/10.5281/zenodo.22141925
 ```
 
@@ -40549,7 +40628,7 @@ A. Gauvain1,2, R. Abhervé1,3,4, B. Boivin1, A. Coche1, M. Le Mesnil1, T. Babey1
 <!-- https://docs.hydromodpy.fr/main/about/versions.html -->
 # Versions and stability
 
-This site documents version 2.0.1. Published versions are listed on PyPI. What each one changed is in the changelog.
+This site documents version 2.0.2. Published versions are listed on PyPI. What each one changed is in the changelog.
 
 ## What a version number says
 
@@ -40631,7 +40710,7 @@ A pre-release makes none of these promises.
 
 ## Install a version
 
-`pip` skips pre-releases unless you pass `--pre`. To pin an exact release so a project reads the same keys tomorrow, such as 2.0.1 now:
+`pip` skips pre-releases unless you pass `--pre`. To pin an exact release so a project reads the same keys tomorrow, such as 2.0.2 now:
 
 ```
 pip install hydromodpy=={{ release }}
