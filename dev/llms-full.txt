@@ -7,7 +7,7 @@ A Python toolbox for automated, reproducible, catchment-scale modeling of shallo
 
 Important
 
-This documentation is for version 2.0.2. Install it with `pip install hydromodpy`. Projects written for version 1 should stay pinned to an exact tag such as `v1.0.0`.
+This documentation is for version 2.0.3.dev0. Install it with `pip install hydromodpy`. Projects written for version 1 should stay pinned to an exact tag such as `v1.0.0`.
 
 Looking for one parameter? The whole file as a tree filters every key by name, value or word. You read a report made with HydroModPy and you do not run it yourself? Start with What HydroModPy does, then Reading the results.
 
@@ -942,7 +942,7 @@ Results are not bit for bit equal to version 1. The recharge, the drains and the
 <!-- https://docs.hydromodpy.fr/dev/get-started/install.html -->
 # Install
 
-HydroModPy needs Python 3.11, 3.12 or 3.13. The version of this site is 2.0.2; the versions page says what each release promises. On a fast connection pip needs about two minutes, and a clean environment weighs 1.3 GB: most of it is the geospatial and scientific wheels.
+HydroModPy needs Python 3.11, 3.12 or 3.13. The version of this site is 2.0.3.dev0; the versions page says what each release promises. On a fast connection pip needs about two minutes, and a clean environment weighs 1.3 GB: most of it is the geospatial and scientific wheels.
 
 Linux on x86_64 is the supported platform. macOS and Windows are best effort until their CI is green: the weekly jobs below run there, but a failure on them does not block a release. The terrain tools depend on `whitebox-workflows`, which publishes wheels for glibc 2.35 or newer on Linux x86_64, macOS arm64 and Windows x64 only, so an older cluster cannot install it.
 
@@ -3358,7 +3358,7 @@ How these objects relate, and what `Run.read` returns for each kind of variable,
 
 ## Stability
 
-This page documents `hydromodpy 2.0.2`. The public surface is the 52 names of `hydromodpy.__all__` (17 functions, 7 classes, 27 exceptions and 1 other names), the classes they return, and the exceptions of this reference. A name outside this reference is internal, except the modules for extensions on the contracts page. So is the `hydromodpy.project.api` module.
+This page documents `hydromodpy 2.0.3.dev0`. The public surface is the 52 names of `hydromodpy.__all__` (17 functions, 7 classes, 27 exceptions and 1 other names), the classes they return, and the exceptions of this reference. A name outside this reference is internal, except the modules for extensions on the contracts page. So is the `hydromodpy.project.api` module.
 
 This is a final release: a name listed here changes only under the rules of the versions page. Versions follow semantic versioning with PEP 440 pre-release tags. What each kind of version may change is on the versions page.
 
@@ -5046,7 +5046,7 @@ Fetch one, several or every example, verify the files, and write them into a wor
 | --- | --- |
 | `example_id` | One or more example ids, as listed by 'hmp example list' |
 | `--all` | Install every example this build ships |
-| `--ref``REF` | Git ref to fetch from (default: v2.0.2) |
+| `--ref``REF` | Git ref to fetch from (default: v2.0.3.dev0) |
 | `--force` | Go past the refusal: overwrite files whose content differs from the manifest |
 
 Also takes the shared options `--workspace``--format`.
@@ -25403,7 +25403,7 @@ Examples
 ** property name: str[source]**: Name of the session directory, `<case>[_vN]`.
 ** property phases: list[PhaseDescriptor][source]**: The phases of a staged search, by rank; empty for a single search.
 ** property sites: tuple[str, ...][source]**: The sites of the calibrated cases.
-** property status: Vocabulary object at 0x793f541988b0>][source]**: running, completed, partial, aborted or failed.
+** property status: Vocabulary object at 0x77a0b7b8c070>][source]**: running, completed, partial, aborted or failed.
 **Type:**: Where the search stands
 ** property trials: DataFrame[source]**: Every trial of the session, one row per trial and case. The columns are `TRIAL_COLUMNS`, then one column per searched parameter, named as in `[calibration.parameters]`, with the value the trial tried, empty in a phase that did not search it. A parameter named like a column of `TRIAL_COLUMNS` stays in `parameters` alone.
 ** property windows: dict[str, PeriodWindow][source]**: The periods of the search whose best the session holds, by name.
@@ -39094,12 +39094,19 @@ The keys added, removed or changed in the TOML file between two versions are lis
 
 ## Unreleased
 
+## [v2.0.2] - 2026-12-03
+
 ### Added
 
+- `python -m tools.dev regen` writes again every committed file that the code generates and a gate compares: the surface snapshots, the two JSON Schemas of the documentation, the `Numbers` block of the changelog and the layer-matrix page. `--check` lists the stale ones in about three seconds and writes nothing. The gates of these files now name this command, and the gate of `NEW_FIELDS` names the field that lacks its line.
+- A HydroModPy installed from its conda-forge package runs the `mf6` and `libmf6` of the conda-forge `modflow6` package of its environment, and downloads only the other solvers. `HMP_BIN` still wins, and a pip install keeps the managed cache, even inside a conda environment.
 - `solver.modflow6.runtime.solve_time_limit_s` and `solver.modflow_nwt.solve_time_limit_s` bound each MODFLOW process in seconds: the solve of a run, of a calibration trial, and the auxiliary steady and spin-up solves. Past the limit the process is killed and the solve fails with `HMPY.E402`, exit code 15. MODFLOW 6 refuses it with `mf6_runner = "api"`, which cannot be killed. Unset, nothing is stopped, as before.
 
 ### Changed
 
+- A dotted key path, as in `--set flow.param.K.field.value=2e-5`, is read by `tomllib` with the TOML key grammar. A quoted key now takes every TOML escape, such as `\n` or `é`, where only `\"` and `\\` were read. Every path read before gives the same keys.
+- A missing `whitebox-workflows` wheel is refused with a `TerrainError`, exit code 15, that gives the `pip install` command, from the default terrain engine and from the hydrography rasters. `hmp doctor` gives the same command. The hydrography step raised a bare `ImportError`, and the engine lookup quoted a `PackageNotFoundError`.
+- The lowest declared versions now install together: `rasterio>=1.4.3`, `threadpoolctl>=3.2` and `packaging>=24.2`, which `rioxarray`, `scikit-learn` and `xarray` require, and `jsonschema>=4.23` in the `test` extra.
 - A bisection that stops because no trial solved, or because one end of its bracket did not, names the bound and the reason of the failure, where it pointed at a missing `J_signed` component or printed the same point twice.
 - A GeoTIFF of a field on a regular grid whose cells are its pixels is written by placing each cell value at its row and column, without one polygon per cell. The file is the same, and the 325,000 cells of a 25 m grid take 0.3 s where they took 16 s.
 - The export requests of a run read the native pixel of its mesh once, where each GeoTIFF request scanned the whole mesh again, 0.85 s each on 325,000 cells.
@@ -39107,6 +39114,9 @@ The keys added, removed or changed in the TOML file between two versions are lis
 
 ### Fixed
 
+- The trial progress bar of a calibration names the phase it runs, so the phases of one session can be told apart.
+- A GeoTIFF export writes a cell with no value, such as an inactive cell outside a clipped DEM, as the nodata the file declares (-9999 by default). It wrote NaN, which a GIS reads as a value.
+- On Windows the server writes a path given as text, with backslashes, relative to its root, as it does on Linux. A job whose process died is read as `died`, where reading it raised `BrokenPipeError`.
 - `hmp run --set data.types=[...]` loads the families it names. The run kept those of the file, so a fixed recharge rate given by `--set` was replaced by the loaded series without a message.
 - `hmp run` takes `--set <key>__delete=true`, `__append` and `__merge`, as `hmp check` and an overlay file do. It refused the key with `HMPY.E100` or `HMPY.E101`, and `hmp check` answered OK.
 - `hmp run` takes a file that is valid only with its `--set`, as `hmp check` does. It refused the file before reading `--set`.
@@ -39119,25 +39129,6 @@ The keys added, removed or changed in the TOML file between two versions are lis
 - `hmp run --set simulation.name=my_run` names the run `my_run`. The run kept the name of the file.
 - A depression removal that loses the thread race of Whitebox Workflows 1.3.5 is run again up to ten times, where it stopped the run after three. The retries give the same result.
 - A calibration whose only lost trials are infeasible closes `completed`, exit code 0, and its site enters `summary/by_site.csv` of a `[sites]` project. It closed `partial`, exit code 21. A trial whose simulated stream network is empty under `distance_mean` is now infeasible, where it was crashed.
-
-## [v2.0.2] - 2026-12-02
-
-### Added
-
-- `python -m tools.dev regen` writes again every committed file that the code generates and a gate compares: the surface snapshots, the two JSON Schemas of the documentation, the `Numbers` block of the changelog and the layer-matrix page. `--check` lists the stale ones in about three seconds and writes nothing. The gates of these files now name this command, and the gate of `NEW_FIELDS` names the field that lacks its line.
-- A HydroModPy installed from its conda-forge package runs the `mf6` and `libmf6` of the conda-forge `modflow6` package of its environment, and downloads only the other solvers. `HMP_BIN` still wins, and a pip install keeps the managed cache, even inside a conda environment.
-
-### Changed
-
-- A dotted key path, as in `--set flow.param.K.field.value=2e-5`, is read by `tomllib` with the TOML key grammar. A quoted key now takes every TOML escape, such as `\n` or `é`, where only `\"` and `\\` were read. Every path read before gives the same keys.
-- A missing `whitebox-workflows` wheel is refused with a `TerrainError`, exit code 15, that gives the `pip install` command, from the default terrain engine and from the hydrography rasters. `hmp doctor` gives the same command. The hydrography step raised a bare `ImportError`, and the engine lookup quoted a `PackageNotFoundError`.
-- The lowest declared versions now install together: `rasterio>=1.4.3`, `threadpoolctl>=3.2` and `packaging>=24.2`, which `rioxarray`, `scikit-learn` and `xarray` require, and `jsonschema>=4.23` in the `test` extra.
-
-### Fixed
-
-- The trial progress bar of a calibration names the phase it runs, so the phases of one session can be told apart.
-- A GeoTIFF export writes a cell with no value, such as an inactive cell outside a clipped DEM, as the nodata the file declares (-9999 by default). It wrote NaN, which a GIS reads as a value.
-- On Windows the server writes a path given as text, with backslashes, relative to its root, as it does on Linux. A job whose process died is read as `died`, where reading it raised `BrokenPipeError`.
 
 ### Numbers
 
@@ -40474,7 +40465,7 @@ The note is the preferred citation of the project. It is published in Hydrology 
 
 The software is archived on Zenodo. Its concept DOI, doi:10.5281/zenodo.22141925, names every version and resolves to the latest archive. Each archived version also has a DOI of its own, listed on that page. A version not archived yet, such as a pre-release, is cited with the concept DOI.
 
-The entries below are written from `CITATION.cff` at the root of the repository, the file GitHub reads behind “Cite this repository”. The software entry is for version 2.0.2, the version this site documents, with its DOI when Zenodo has archived it.
+The entries below are written from `CITATION.cff` at the root of the repository, the file GitHub reads behind “Cite this repository”. The software entry is for version 2.0.3.dev0, the version this site documents, with its DOI when Zenodo has archived it.
 
 When you cite a result, add the solver that computed it (MODFLOW 6, MODFLOW-NWT or the Boussinesq solver) and the version of its executable.
 
@@ -40514,8 +40505,7 @@ When you cite a result, add the solver that computed it (MODFLOW 6, MODFLOW-NWT 
              Bagagnan, Rock S. and Vautier, Camille and Longuevergne, Laurent
              and Sallou, June and Bourcier, Johan and Combemale, Benoit and
              Brunner, Philip and Aquilina, Luc and de Dreuzy, Jean-Raynald},
-  version = {2.0.2},
-  year    = {2026},
+  version = {2.0.3.dev0},
   doi     = {10.5281/zenodo.22141925},
   url     = {https://github.com/HydroModPy/HydroModPy},
   license = {EPL-2.0}
@@ -40595,8 +40585,7 @@ AU  - Combemale, Benoit
 AU  - Brunner, Philip
 AU  - Aquilina, Luc
 AU  - de Dreuzy, Jean-Raynald
-ET  - 2.0.2
-PY  - 2026
+ET  - 2.0.3.dev0
 DO  - 10.5281/zenodo.22141925
 UR  - https://github.com/HydroModPy/HydroModPy
 N1  - License: EPL-2.0
@@ -40618,9 +40607,9 @@ Gauvain, A., Abhervé, R., Boivin, B., Coche, A., Le Mesnil, M., Babey, T., Maug
 Touzeau, T., Issolah, I., Roques, C., Bouchez, C., Marçais, J., Leray, S., Marti, E.,
 Bresciani, E., Figueroa, R., Pélissier, M., Carlier, S., Guillaumot, L., Bagagnan, R.
 S., Vautier, C., Longuevergne, L., Sallou, J., Bourcier, J., Combemale, B., Brunner, P.,
-Aquilina, L., & de Dreuzy, J.-R. (2026). HydroModPy: a Python toolbox for deploying
-catchment-scale shallow groundwater models (Version 2.0.2) [Computer software]. EPL-2.0.
-https://doi.org/10.5281/zenodo.22141925
+Aquilina, L., & de Dreuzy, J.-R. (n.d.). HydroModPy: a Python toolbox for deploying
+catchment-scale shallow groundwater models (Version 2.0.3.dev0) [Computer software].
+EPL-2.0. https://doi.org/10.5281/zenodo.22141925
 ```
 
 ## Authors and affiliations
@@ -40645,7 +40634,7 @@ A. Gauvain1,2, R. Abhervé1,3,4, B. Boivin1, A. Coche1, M. Le Mesnil1, T. Babey1
 <!-- https://docs.hydromodpy.fr/dev/about/versions.html -->
 # Versions and stability
 
-This site documents version 2.0.2. Published versions are listed on PyPI. What each one changed is in the changelog.
+This site documents version 2.0.3.dev0. Published versions are listed on PyPI. What each one changed is in the changelog.
 
 ## What a version number says
 
@@ -40727,7 +40716,7 @@ A pre-release makes none of these promises.
 
 ## Install a version
 
-`pip` skips pre-releases unless you pass `--pre`. To pin an exact release so a project reads the same keys tomorrow, such as 2.0.2 now:
+`pip` skips pre-releases unless you pass `--pre`. To pin an exact release so a project reads the same keys tomorrow, such as 2.0.3.dev0 now:
 
 ```
 pip install hydromodpy=={{ release }}
