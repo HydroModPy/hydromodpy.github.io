@@ -12,12 +12,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://docs.hydromodpy.fr/main/contribute/architecture/how-to/build-a-frontend.html" />
 <meta property="og:site_name" content="HydroModPy" />
-<meta property="og:description" content="HydroModPy is a Python library. Its wheel ships no HTTP server, no FastAPI binding and no websocket. A source checkout carries a thin HTTP layer beside the wheel, hydromodpy_server, which Serve ove..." />
+<meta property="og:description" content="HydroModPy is a Python library. It ships no HTTP server, no FastAPI binding and no websocket. Any frontend (Angular, React, a Jupyter widget, a desktop app) can use three pieces without importing t..." />
 <meta property="og:image" content="https://docs.hydromodpy.fr/main/_static/social-card.png" />
 <meta property="og:image:alt" content="HydroModPy" />
-<meta name="description" content="HydroModPy is a Python library. Its wheel ships no HTTP server, no FastAPI binding and no websocket. A source checkout carries a thin HTTP layer beside the wheel, hydromodpy_server, which Serve ove..." />
+<meta name="description" content="HydroModPy is a Python library. It ships no HTTP server, no FastAPI binding and no websocket. Any frontend (Angular, React, a Jupyter widget, a desktop app) can use three pieces without importing t..." />
 
-    <meta property="article:modified_time" content="2026-12-02T18:30:11+01:00" />
+    <meta property="article:modified_time" content="2026-12-16T14:43:46+01:00" />
     <title>Build a frontend &#8212; HydroModPy 2.0.3.dev0</title>
   
   
@@ -73,7 +73,7 @@
     <link rel="icon" href="../../../_static/logoHydroModPy.png"/>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="Serve over HTTP" href="serve-over-http.html" />
+    <link rel="next" title="Add a test" href="add-a-test.html" />
     <link rel="prev" title="Add a calibration method" href="add-a-calibration-method.html" />
     <meta name="robots" content="noindex"/>
   <meta name="color-scheme" content="light dark"/>
@@ -81,7 +81,7 @@
         href="../../../_static/fonts/inter-latin-wght.woff2"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0" />
-    <meta name="docbuild:last-update" content="2026-12-02"/>
+    <meta name="docbuild:last-update" content="2026-12-16"/>
   </head>
   <body data-default-mode="auto">
   
@@ -454,7 +454,6 @@
 <li class="toctree-l2"><a class="reference internal" href="add-a-cli-command.html">Add a CLI command</a></li>
 <li class="toctree-l2"><a class="reference internal" href="add-a-calibration-method.html">Add a calibration method</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Build a frontend</a></li>
-<li class="toctree-l2"><a class="reference internal" href="serve-over-http.html">Serve over HTTP</a></li>
 <li class="toctree-l2"><a class="reference internal" href="add-a-test.html">Add a test</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fix-an-architecture-gate.html">Fix a failing architecture gate</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cut-a-release.html">Cut a release</a></li>
@@ -581,10 +580,9 @@
                   
   <div data-pagefind-body><span data-pagefind-filter="door:Contribute" hidden></span><div data-pagefind-weight="0.3"><section id="build-a-frontend">
 <h1>Build a frontend<a class="headerlink" href="#build-a-frontend" title="Link to this heading">#</a></h1>
-<p>HydroModPy is a Python library. Its wheel ships no HTTP server, no FastAPI binding and no
-websocket. A source checkout carries a thin HTTP layer beside the wheel,
-<code class="docutils literal notranslate"><span class="pre">hydromodpy_server</span></code>, which <a class="reference internal" href="serve-over-http.html"><span class="doc">Serve over HTTP</span></a> describes. Any frontend (Angular,
-React, a Jupyter widget, a desktop app) can use three pieces without importing the package.</p>
+<p>HydroModPy is a Python library. It ships no HTTP server, no FastAPI binding and no
+websocket. Any frontend (Angular, React, a Jupyter widget, a desktop app) can use three
+pieces without importing the package.</p>
 <ol class="arabic simple">
 <li><p>A JSON Schema export of the whole configuration.</p></li>
 <li><p>A check of the document the form holds, which may still be incomplete.</p></li>
@@ -692,7 +690,7 @@ choose between an input, a select and a checkbox.</p>
 <section id="the-run-request">
 <h2>The run request<a class="headerlink" href="#the-run-request" title="Link to this heading">#</a></h2>
 <p>A request is the unit of work of a run, whether it comes from a TOML file, a Python call, a
-server or a container. It is a JSON object of the schema <code class="docutils literal notranslate"><span class="pre">hydromodpy.request.v1</span></code>. The site
+service or a container. It is a JSON object of the schema <code class="docutils literal notranslate"><span class="pre">hydromodpy.request.v1</span></code>. The site
 publishes it as <code class="docutils literal notranslate"><span class="pre">_static/hydromodpy-request-schema.json</span></code>, and the fields are the model
 below.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">RunRequest</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
@@ -775,12 +773,14 @@ a completed one is given back instead of computed, and the answer names that run
 <li><p>The frontend builds the document from the form values, keeps the section structure, and
 puts it under <code class="docutils literal notranslate"><span class="pre">config</span></code> of a request.</p></li>
 <li><p>A thin service you write writes the request into the project folder. It calls
-<code class="docutils literal notranslate"><span class="pre">hmp</span> <span class="pre">run</span> <span class="pre">request.json</span> <span class="pre">--base</span> <span class="pre">&lt;project&gt;</span></code>, or <code class="docutils literal notranslate"><span class="pre">hmp.run(document,</span> <span class="pre">base=&lt;project&gt;)</span></code>. In a
-container the command is <code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">run</span> <span class="pre">&lt;image&gt;</span> <span class="pre">run</span> <span class="pre">/project/request.json</span> <span class="pre">--base</span> <span class="pre">/project</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">hmp</span> <span class="pre">run</span> <span class="pre">request.json</span> <span class="pre">--base</span> <span class="pre">&lt;project&gt;</span> <span class="pre">--allow-root</span> <span class="pre">&lt;project&gt;</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">hmp.run(document,</span> <span class="pre">base=&lt;project&gt;)</span></code> with an <code class="docutils literal notranslate"><span class="pre">Environment</span></code> whose bounds name the same
+root. <code class="docutils literal notranslate"><span class="pre">--allow-root</span></code> refuses, before any step, a document that names a file outside the
+project, so a user who writes the request cannot read another project or the machine. In
+a container the command is
+<code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">run</span> <span class="pre">&lt;image&gt;</span> <span class="pre">run</span> <span class="pre">/project/request.json</span> <span class="pre">--base</span> <span class="pre">/project</span> <span class="pre">--allow-root</span> <span class="pre">/project</span></code>.</p></li>
 <li><p>The service returns the run name and its <code class="docutils literal notranslate"><span class="pre">request_id</span></code>, and the frontend polls the
-<code class="docutils literal notranslate"><span class="pre">outcome.json</span></code> of the run. The server of <a class="reference internal" href="serve-over-http.html"><span class="doc">Serve over HTTP</span></a> does steps 2 and 3. The
-frontend posts the request to <code class="docutils literal notranslate"><span class="pre">/v1/&lt;org&gt;/&lt;project&gt;/run</span></code>, and the job gives the
-<code class="docutils literal notranslate"><span class="pre">RunOutcome</span></code> once the run ends.</p></li>
+<code class="docutils literal notranslate"><span class="pre">outcome.json</span></code> of the run.</p></li>
 <li><p>Results come back through the verbs. <code class="docutils literal notranslate"><span class="pre">hmp.status</span></code> lists the outcomes,
 <code class="docutils literal notranslate"><span class="pre">hmp.show(name,</span> <span class="pre">what=...,</span> <span class="pre">save=path)</span></code> writes a summary, a table, a figure or a report,
 and <code class="docutils literal notranslate"><span class="pre">hmp.export</span></code> writes the files.</p></li>
@@ -788,9 +788,8 @@ and <code class="docutils literal notranslate"><span class="pre">hmp.export</spa
 </section>
 <section id="what-hydromodpy-does-not-ship">
 <h2>What HydroModPy does not ship<a class="headerlink" href="#what-hydromodpy-does-not-ship" title="Link to this heading">#</a></h2>
-<p>The wheel has no HTTP server. The repository keeps <code class="docutils literal notranslate"><span class="pre">hydromodpy_server</span></code> beside it, on the
-Python standard library only, with no authentication of its own. There is no FastAPI,
-uvicorn or websocket dependency, no OpenAPI endpoint (the JSON Schemas are the contract) and
+<p>HydroModPy has no HTTP server. The service of step 2 is yours, with its own authentication.
+There is no FastAPI, uvicorn or websocket dependency, no OpenAPI endpoint (the JSON Schemas are the contract) and
 no server-sent events.</p>
 </section>
 <section id="tests-to-add">
@@ -805,7 +804,6 @@ left out and a document with a wrong value. The first gives no <code class="docu
 <section id="see-also">
 <h2>See also<a class="headerlink" href="#see-also" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><a class="reference internal" href="serve-over-http.html"><span class="doc">Serve over HTTP</span></a> for the HTTP layer of the repository.</p></li>
 <li><p><a class="reference internal" href="../packages/schema.html"><span class="doc">Package: schema</span></a> for the schema package map.</p></li>
 <li><p><a class="reference internal" href="../../../reference/parameters/explorer.html"><span class="doc">The whole file as a tree</span></a> for the interactive browser of the same models.</p></li>
 </ul>
@@ -832,11 +830,11 @@ left out and a document with a wrong value. The first gives no <code class="docu
       </div>
     </a>
     <a class="right-next"
-       href="serve-over-http.html"
+       href="add-a-test.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Serve over HTTP</p>
+        <p class="prev-next-title">Add a test</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -907,7 +905,7 @@ left out and a document with a wrong value. The first gives no <code class="docu
     <div class="footer-items__center">
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on 2026-12-02.
+  Last updated on 2026-12-16.
 </p></div>
       
     </div>

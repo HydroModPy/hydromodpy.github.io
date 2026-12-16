@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="HydroModPy" />
 <meta name="description" content="The Dockerfile of the repository builds a slim image whose entry point is hmp, so a container runs the same program as the command line. The image holds HydroModPy with every extra, the solver bina..." />
 
-    <meta property="article:modified_time" content="2026-11-19T22:08:56+01:00" />
+    <meta property="article:modified_time" content="2026-12-16T17:24:32+01:00" />
     <title>Run in Docker &#8212; HydroModPy 2.0.3.dev0</title>
   
   
@@ -81,7 +81,7 @@
         href="../_static/fonts/inter-latin-wght.woff2"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="2.0" />
-    <meta name="docbuild:last-update" content="2026-11-19"/>
+    <meta name="docbuild:last-update" content="2026-12-16"/>
   </head>
   <body data-default-mode="auto">
   
@@ -534,8 +534,7 @@
 <p>The <code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code> of the repository builds a slim image whose entry point is <code class="docutils literal notranslate"><span class="pre">hmp</span></code>, so a container
 runs the same program as the command line. The image holds HydroModPy with every extra, the
 solver binaries, which <code class="docutils literal notranslate"><span class="pre">hmp</span> <span class="pre">install-binaries</span></code> fetched under <code class="docutils literal notranslate"><span class="pre">/opt/hmp/bin</span></code> at the build and
-checked against their pinned sha256, and the HTTP server of the repository. The versions of the
-build are kept in <code class="docutils literal notranslate"><span class="pre">/opt/hmp/constraints.txt</span></code>. Each version tag publishes the image on the GitHub
+checked against their pinned sha256. The versions of the build are kept in <code class="docutils literal notranslate"><span class="pre">/opt/hmp/constraints.txt</span></code>. Each version tag publishes the image on the GitHub
 container registry, tagged with the version, and as <code class="docutils literal notranslate"><span class="pre">latest</span></code> when the version is not a
 pre-release. Pull it by its tag:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>pull<span class="w"> </span>ghcr.io/hydromodpy/hydromodpy:2.0.0
@@ -552,7 +551,17 @@ from a project folder you mount, and <code class="docutils literal notranslate">
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/project:/project"</span><span class="w"> </span>hydromodpy:2.0.0<span class="w"> </span>run<span class="w"> </span>/project/request.json<span class="w"> </span>--base<span class="w"> </span>/project
 </pre></div>
 </div>
-<p>The run folder, <code class="docutils literal notranslate"><span class="pre">request.json</span></code> included, is written under <code class="docutils literal notranslate"><span class="pre">/project/runs/</span></code>. The request itself
+<p>The run folder, <code class="docutils literal notranslate"><span class="pre">request.json</span></code> included, is written under <code class="docutils literal notranslate"><span class="pre">/project/runs/</span></code>. The container runs
+as uid 1000 by default, the first user of most Linux hosts, so a folder of that user needs no
+option. Under another uid, start the container with that uid, and the files it writes belong to
+you. Docker takes it with <code class="docutils literal notranslate"><span class="pre">--user</span></code>. Podman without root maps <code class="docutils literal notranslate"><span class="pre">--user</span></code> to another uid of the host,
+so it takes <code class="docutils literal notranslate"><span class="pre">--userns=keep-id</span></code> instead:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--user<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">:</span><span class="k">$(</span>id<span class="w"> </span>-g<span class="k">)</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/project:/project"</span><span class="w"> </span>hydromodpy:2.0.0<span class="w"> </span>run<span class="w"> </span>/project/request.json<span class="w"> </span>--base<span class="w"> </span>/project
+podman<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--userns<span class="o">=</span>keep-id<span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/project:/project"</span><span class="w"> </span>hydromodpy:2.0.0<span class="w"> </span>run<span class="w"> </span>/project/request.json<span class="w"> </span>--base<span class="w"> </span>/project
+</pre></div>
+</div>
+<p>HydroModPy is installed for every uid and <code class="docutils literal notranslate"><span class="pre">HOME</span></code> is <code class="docutils literal notranslate"><span class="pre">/home/hmp</span></code>, open to every uid, so any of them
+imports the package and keeps its caches there. The working folder is <code class="docutils literal notranslate"><span class="pre">/project</span></code>. The request itself
 is described in <a class="reference internal" href="../contribute/architecture/how-to/build-a-frontend.html"><span class="doc">Build a frontend</span></a>. An image cannot hold its
 own digest, so pass it with <code class="docutils literal notranslate"><span class="pre">-e</span> <span class="pre">HMP_IMAGE_DIGEST=sha256:&lt;digest&gt;</span></code>. For a pulled image, take the
 part after <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> of the <code class="docutils literal notranslate"><span class="pre">RepoDigests</span></code> line above. For an image built here,
@@ -561,13 +570,7 @@ and the digest of the image in its <code class="docutils literal notranslate"><s
 <code class="docutils literal notranslate"><span class="pre">hmp</span> <span class="pre">replay</span> <span class="pre">&lt;run&gt;</span> <span class="pre">--strict</span></code> gives the same numbers to the bit only in the same image, on the same
 family of processor and with the number of BLAS threads fixed, for example with
 <code class="docutils literal notranslate"><span class="pre">-e</span> <span class="pre">OMP_NUM_THREADS=1</span> <span class="pre">-e</span> <span class="pre">OPENBLAS_NUM_THREADS=1</span></code>. The CI plays such a replay in each image it
-builds. The server needs the digest to start:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--hostname<span class="w"> </span>hmp-server<span class="w"> </span>-p<span class="w"> </span><span class="m">8765</span>:8765<span class="w"> </span>-v<span class="w"> </span>/srv/hmp:/project<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-e<span class="w"> </span><span class="nv">HMP_IMAGE_DIGEST</span><span class="o">=</span>sha256:&lt;digest&gt;<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--entrypoint<span class="w"> </span>python<span class="w"> </span>hydromodpy:2.0.0<span class="w"> </span>-m<span class="w"> </span>hydromodpy_server<span class="w"> </span>--root<span class="w"> </span>/project<span class="w"> </span>--host<span class="w"> </span><span class="m">0</span>.0.0.0
-</pre></div>
-</div>
-<p><a class="reference internal" href="../contribute/architecture/how-to/serve-over-http.html"><span class="doc">Serve over HTTP</span></a> describes its routes.</p>
+builds.</p>
 </section>
 </div>
 
@@ -640,7 +643,7 @@ builds. The server needs the digest to start:</p>
     <div class="footer-items__center">
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on 2026-11-19.
+  Last updated on 2026-12-16.
 </p></div>
       
     </div>
